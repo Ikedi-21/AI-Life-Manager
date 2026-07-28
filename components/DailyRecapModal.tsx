@@ -1,0 +1,105 @@
+'use client';
+
+import React from 'react';
+
+export interface RecapData {
+  recap_date: string;
+  completed_count: number;
+  skipped_count: number;
+  summary_notes: string;
+  ai_insights: string[];
+}
+
+interface DailyRecapModalProps {
+  isOpen: boolean;
+  recap: RecapData | null;
+  isLoading: boolean;
+  onClose: () => void;
+}
+
+export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
+  isOpen,
+  recap,
+  isLoading,
+  onClose,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/85">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm p-6 space-y-5">
+        <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3">
+          <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
+            <span>🌙</span>
+            <span>Daily Recap</span>
+          </h2>
+          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment text-lg transition-colors">
+            ✕
+          </button>
+        </div>
+
+        {isLoading ? (
+          <div className="py-8 text-center space-y-3">
+            <div className="w-6 h-6 border-2 border-brass border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs text-slate-light">Summarizing your day & generating insights…</p>
+          </div>
+        ) : recap ? (
+          <div className="space-y-4">
+            {/* Stat Counters */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 bg-moss/10 border border-moss/20 rounded-xl text-center space-y-1">
+                <div className="text-2xl font-mono font-bold text-moss">{recap.completed_count}</div>
+                <div className="text-[10px] font-mono font-semibold text-moss uppercase tracking-wider">
+                  Tasks Done
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-ui/8 border border-slate-ui/15 rounded-xl text-center space-y-1">
+                <div className="text-2xl font-mono font-bold text-slate-light">{recap.skipped_count}</div>
+                <div className="text-[10px] font-mono font-semibold text-slate-ui uppercase tracking-wider">
+                  Skipped
+                </div>
+              </div>
+            </div>
+
+            {/* Summary Note */}
+            <p className="text-xs text-slate-light text-center">{recap.summary_notes}</p>
+
+            {/* Optional AI Insights */}
+            {recap.ai_insights && recap.ai_insights.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-slate-ui/15">
+                <h3 className="text-[10px] font-mono font-bold text-brass uppercase tracking-wider flex items-center space-x-1">
+                  <span>◈</span>
+                  <span>AI Energy & Productivity Reflections</span>
+                </h3>
+                <ul className="space-y-1.5">
+                  {recap.ai_insights.map((insight, idx) => (
+                    <li
+                      key={idx}
+                      className="p-2.5 bg-brass/6 border border-brass/15 rounded-lg text-xs text-parchment flex items-start space-x-2"
+                    >
+                      <span className="text-brass shrink-0">▸</span>
+                      <span>{insight}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="py-6 text-center text-xs text-slate-ui">No recap data available.</div>
+        )}
+
+        <div className="pt-2 border-t border-slate-ui/15 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 bg-brass hover:bg-brass-hover text-ink rounded-lg text-xs font-semibold transition-colors"
+          >
+            Close Recap
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

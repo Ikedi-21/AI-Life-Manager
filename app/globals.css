@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ─── Design Tokens ───
+   Instrument-inspired flat palette.
+   NO glassmorphism, NO gradients — flat fills only.
+   Sienna is reserved exclusively for genuine deadline urgency. */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* ── Color Palette (flat fills only) ── */
+  --color-ink: #1B2027;
+  --color-ink-light: #242B33;       /* one-shade-off cards on dark bg */
+  --color-ink-hover: #2D353E;       /* hover state for ink surfaces */
+
+  --color-parchment: #EFEAE0;
+  --color-parchment-deep: #E5DFD3;  /* one-shade-off cards on light bg */
+  --color-parchment-hover: #DBD4C6;
+
+  --color-brass: #A9762F;
+  --color-brass-hover: #BF8A3A;
+  --color-brass-muted: #A9762F66;   /* 40% opacity for subtle accents */
+
+  --color-moss: #3F5943;
+  --color-moss-muted: #3F594333;    /* 20% opacity bg tint */
+
+  --color-sienna: #8B4331;
+  --color-sienna-muted: #8B433126;  /* 15% opacity bg tint */
+
+  --color-slate-ui: #5B6470;
+  --color-slate-light: #7A8490;     /* lighter slate for secondary text in dark mode */
+  --color-slate-muted: #5B647026;   /* 15% opacity for borders */
+  --color-slate-skip: #5B64704D;    /* 30% opacity for skipped items — warm neutral, NOT red */
+
+  /* ── Nudge category tints (flat, distinct from status colors) ── */
+  --color-nudge-eat: #C4933620;     /* warm amber tint */
+  --color-nudge-hydrate: #3B7FAA20; /* cool blue tint */
+  --color-nudge-move: #7B6DAA20;    /* soft violet tint */
+  --color-nudge-rest: #8B795E20;    /* warm taupe tint */
+
+  --color-nudge-eat-text: #C49336;
+  --color-nudge-hydrate-text: #3B7FAA;
+  --color-nudge-move-text: #7B6DAA;
+  --color-nudge-rest-text: #8B795E;
+
+  /* ── Typography ── */
+  --font-display: "Fraunces", serif;     /* slab-serif: logotype, titles, date headers only */
+  --font-sans: "Inter", sans-serif;      /* grotesk: body, buttons, nav, task titles */
+  --font-mono: "IBM Plex Mono", monospace; /* monospace: times, durations, numeric readouts */
 }
 
-@media (prefers-color-scheme: dark) {
+/* ─── Dark Mode Variables (default) ─── */
+:root {
+  --background: #1B2027;
+  --foreground: #EFEAE0;
+  --surface: #242B33;
+  --surface-hover: #2D353E;
+  --border: #5B647026;
+  --text-primary: #EFEAE0;
+  --text-secondary: #7A8490;
+  --text-muted: #5B6470;
+  --selection-bg: #A9762F;
+  --selection-text: #1B2027;
+}
+
+/* ─── Light Mode Variables ─── */
+@media (prefers-color-scheme: light) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #EFEAE0;
+    --foreground: #1B2027;
+    --surface: #E5DFD3;
+    --surface-hover: #DBD4C6;
+    --border: #5B647026;
+    --text-primary: #1B2027;
+    --text-secondary: #5B6470;
+    --text-muted: #7A8490;
+    --selection-bg: #A9762F;
+    --selection-text: #EFEAE0;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+/* ─── Selection highlight ─── */
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-text);
 }
