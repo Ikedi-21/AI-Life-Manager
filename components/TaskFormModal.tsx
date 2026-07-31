@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Plus, X } from 'lucide-react';
 
 export interface CreateTaskPayload {
   title: string;
@@ -10,6 +12,7 @@ export interface CreateTaskPayload {
   energy_required: 'low' | 'medium' | 'high';
   deadline?: string | null;
   is_hard_deadline: boolean;
+  preferred_time_block: 'morning' | 'afternoon' | 'night' | 'none';
 }
 
 interface TaskFormModalProps {
@@ -19,6 +22,8 @@ interface TaskFormModalProps {
 }
 
 export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, onSubmit }) => {
+  const t = useTranslations('newTask');
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [estimatedDuration, setEstimatedDuration] = useState(30);
@@ -26,6 +31,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
   const [energyRequired, setEnergyRequired] = useState<'low' | 'medium' | 'high'>('medium');
   const [deadline, setDeadline] = useState('');
   const [isHardDeadline, setIsHardDeadline] = useState(false);
+  const [preferredTimeBlock, setPreferredTimeBlock] = useState<'morning' | 'afternoon' | 'night' | 'none'>('none');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -44,8 +50,8 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
         energy_required: energyRequired,
         deadline: deadline ? new Date(deadline).toISOString() : null,
         is_hard_deadline: isHardDeadline,
+        preferred_time_block: preferredTimeBlock,
       });
-      // Reset form
       setTitle('');
       setDescription('');
       setEstimatedDuration(30);
@@ -53,6 +59,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
       setEnergyRequired('medium');
       setDeadline('');
       setIsHardDeadline(false);
+      setPreferredTimeBlock('none');
       onClose();
     } catch (err) {
       console.error('Failed to create task:', err);
@@ -69,25 +76,25 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
       <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-md p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
-            <span className="text-brass">+</span>
-            <span>New Structured Task</span>
+            <Plus className="w-5 h-5 text-brass" strokeWidth={2} />
+            <span>{t('title')}</span>
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-ui hover:text-parchment text-lg p-1 transition-colors"
+            className="text-slate-ui hover:text-parchment p-1 transition-colors"
           >
-            ✕
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className={labelClasses}>Title *</label>
+            <label className={labelClasses}>{t('titleLabel')}</label>
             <input
               type="text"
               required
-              placeholder="e.g., Review project proposal"
+              placeholder={t('titlePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className={inputClasses}
@@ -95,10 +102,10 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
           </div>
 
           <div>
-            <label className={labelClasses}>Description</label>
+            <label className={labelClasses}>{t('descriptionLabel')}</label>
             <textarea
               rows={2}
-              placeholder="Optional details or context..."
+              placeholder={t('descriptionPlaceholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={inputClasses}
@@ -107,9 +114,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClasses}>
-                Duration <span className="font-mono text-slate-light">(mins)</span>
-              </label>
+              <label className={labelClasses}>{t('durationLabel')}</label>
               <input
                 type="number"
                 min={5}
@@ -122,37 +127,35 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
             </div>
 
             <div>
-              <label className={labelClasses}>Effort Level</label>
+              <label className={labelClasses}>{t('effortLabel')}</label>
               <select
                 value={effortLevel}
                 onChange={(e) => setEffortLevel(e.target.value as 'low' | 'medium' | 'high')}
                 className={inputClasses}
               >
-                <option value="low">Low Effort</option>
-                <option value="medium">Medium Effort</option>
-                <option value="high">High Effort</option>
+                <option value="low">{t('effortLow')}</option>
+                <option value="medium">{t('effortMedium')}</option>
+                <option value="high">{t('effortHigh')}</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClasses}>
-                Energy Required
-              </label>
+              <label className={labelClasses}>{t('energyLabel')}</label>
               <select
                 value={energyRequired}
                 onChange={(e) => setEnergyRequired(e.target.value as 'low' | 'medium' | 'high')}
                 className={inputClasses}
               >
-                <option value="low">Low Energy</option>
-                <option value="medium">Medium Energy</option>
-                <option value="high">High Energy</option>
+                <option value="low">{t('energyLow')}</option>
+                <option value="medium">{t('energyMedium')}</option>
+                <option value="high">{t('energyHigh')}</option>
               </select>
             </div>
 
             <div>
-              <label className={labelClasses}>Deadline</label>
+              <label className={labelClasses}>{t('deadlineLabel')}</label>
               <input
                 type="datetime-local"
                 value={deadline}
@@ -162,16 +165,34 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
-            <label className="flex items-center space-x-2 text-xs font-medium text-parchment cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isHardDeadline}
-                onChange={(e) => setIsHardDeadline(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-ui/30 bg-ink text-brass focus:ring-brass accent-brass"
-              />
-              <span>Hard Deadline <span className="text-sienna font-mono text-[10px]">(Must complete today)</span></span>
-            </label>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelClasses}>{t('timeBlockLabel')}</label>
+              <select
+                value={preferredTimeBlock}
+                onChange={(e) => setPreferredTimeBlock(e.target.value as 'morning' | 'afternoon' | 'night' | 'none')}
+                className={inputClasses}
+              >
+                <option value="none">{t('noPreference')}</option>
+                <option value="morning">{t('morning')}</option>
+                <option value="afternoon">{t('afternoon')}</option>
+                <option value="night">{t('night')}</option>
+              </select>
+            </div>
+
+            <div className="flex items-end pb-1">
+              <label className="flex items-center space-x-2 text-xs font-medium text-parchment cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isHardDeadline}
+                  onChange={(e) => setIsHardDeadline(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-ui/30 bg-ink text-brass focus:ring-brass accent-brass"
+                />
+                <span>
+                  {t('hardDeadlineLabel')} <span className="text-sienna font-mono text-[10px]">{t('hardDeadlineSub')}</span>
+                </span>
+              </label>
+            </div>
           </div>
 
           <div className="flex items-center justify-end space-x-2 pt-3 border-t border-slate-ui/15">
@@ -180,14 +201,14 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({ isOpen, onClose, o
               onClick={onClose}
               className="px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !title.trim()}
               className="px-5 py-2 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold transition-colors"
             >
-              {isSubmitting ? 'Saving...' : 'Create Task'}
+              {isSubmitting ? t('saving') : t('createAction')}
             </button>
           </div>
         </form>

@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
+import { Moon, X, Sparkles, CheckCircle2 } from 'lucide-react';
 
 export interface RecapData {
   recap_date: string;
@@ -23,6 +25,8 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
   isLoading,
   onClose,
 }) => {
+  const t = useTranslations('recap');
+
   if (!isOpen) return null;
 
   return (
@@ -30,18 +34,18 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
       <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm p-6 space-y-5">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
-            <span>🌙</span>
-            <span>Daily Recap</span>
+            <Moon className="w-5 h-5 text-brass" strokeWidth={1.75} />
+            <span>{t('title')}</span>
           </h2>
-          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment text-lg transition-colors">
-            ✕
+          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment p-1 transition-colors">
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
         {isLoading ? (
           <div className="py-8 text-center space-y-3">
             <div className="w-6 h-6 border-2 border-brass border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-slate-light">Summarizing your day & generating insights…</p>
+            <p className="text-xs text-slate-light">{t('loading')}</p>
           </div>
         ) : recap ? (
           <div className="space-y-4">
@@ -50,14 +54,14 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
               <div className="p-3 bg-moss/10 border border-moss/20 rounded-xl text-center space-y-1">
                 <div className="text-2xl font-mono font-bold text-moss">{recap.completed_count}</div>
                 <div className="text-[10px] font-mono font-semibold text-moss uppercase tracking-wider">
-                  Tasks Done
+                  {t('tasksDone')}
                 </div>
               </div>
 
               <div className="p-3 bg-slate-ui/8 border border-slate-ui/15 rounded-xl text-center space-y-1">
                 <div className="text-2xl font-mono font-bold text-slate-light">{recap.skipped_count}</div>
                 <div className="text-[10px] font-mono font-semibold text-slate-ui uppercase tracking-wider">
-                  Skipped
+                  {t('skipped')}
                 </div>
               </div>
             </div>
@@ -69,8 +73,8 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
             {recap.ai_insights && recap.ai_insights.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-ui/15">
                 <h3 className="text-[10px] font-mono font-bold text-brass uppercase tracking-wider flex items-center space-x-1">
-                  <span>◈</span>
-                  <span>AI Energy & Productivity Reflections</span>
+                  <Sparkles className="w-3.5 h-3.5 text-brass" strokeWidth={1.75} />
+                  <span>{t('aiInsightsHeader')}</span>
                 </h3>
                 <ul className="space-y-1.5">
                   {recap.ai_insights.map((insight, idx) => (
@@ -78,7 +82,7 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
                       key={idx}
                       className="p-2.5 bg-brass/6 border border-brass/15 rounded-lg text-xs text-parchment flex items-start space-x-2"
                     >
-                      <span className="text-brass shrink-0">▸</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-brass shrink-0 mt-0.5" strokeWidth={1.75} />
                       <span>{insight}</span>
                     </li>
                   ))}
@@ -87,7 +91,7 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
             )}
           </div>
         ) : (
-          <div className="py-6 text-center text-xs text-slate-ui">No recap data available.</div>
+          <div className="py-6 text-center text-xs text-slate-ui">{t('noData')}</div>
         )}
 
         <div className="pt-2 border-t border-slate-ui/15 flex justify-end">
@@ -96,7 +100,7 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
             onClick={onClose}
             className="w-full py-2.5 bg-brass hover:bg-brass-hover text-ink rounded-lg text-xs font-semibold transition-colors"
           >
-            Close Recap
+            {t('closeAction')}
           </button>
         </div>
       </div>

@@ -19,6 +19,8 @@ export interface UserPreferences {
   wake_time: string;  // HH:MM
   sleep_time: string; // HH:MM
   meal_windows: MealWindow[];
+  timezone?: string;
+  language?: string;
 }
 
 export interface EnergyLogInput {
@@ -34,6 +36,8 @@ export interface PlannerTask {
   estimated_effort_minutes: number;
   energy_requirement: EnergyLevel;
   priority_hint?: 'low' | 'medium' | 'high' | null;
+  preferred_time_block?: 'morning' | 'afternoon' | 'night' | 'none';
+  calibrated_effort_minutes?: number | null;
 }
 
 export interface YesterdaySummary {

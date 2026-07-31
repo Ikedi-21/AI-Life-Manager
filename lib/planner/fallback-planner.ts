@@ -57,7 +57,14 @@ export function generateFallbackPlan(input: PlannerInputContext): GeneratedPlanO
     const bEnergyFit = Math.abs(energyOrder[b.energy_requirement] - userEnergyVal);
     if (aEnergyFit !== bEnergyFit) return aEnergyFit - bEnergyFit;
 
-    return a.estimated_effort_minutes - b.estimated_effort_minutes;
+    const blockOrder: Record<string, number> = { morning: 1, none: 2, afternoon: 3, night: 4 };
+    const aBlock = blockOrder[a.preferred_time_block || 'none'] || 2;
+    const bBlock = blockOrder[b.preferred_time_block || 'none'] || 2;
+    if (aBlock !== bBlock) return aBlock - bBlock;
+
+    const aEffort = a.calibrated_effort_minutes ?? a.estimated_effort_minutes;
+    const bEffort = b.calibrated_effort_minutes ?? b.estimated_effort_minutes;
+    return aEffort - bEffort;
   });
 
   // Track nudge insertion milestones
@@ -87,7 +94,8 @@ export function generateFallbackPlan(input: PlannerInputContext): GeneratedPlanO
 
   // 2. Schedule eligible tasks within capacity limit
   for (const task of sortedTasks) {
-    if (scheduledTaskMinutes + task.estimated_effort_minutes > maxCapacityMinutes) {
+    const taskDuration = task.calibrated_effort_minutes ?? task.estimated_effort_minutes ?? 30;
+    if (scheduledTaskMinutes + taskDuration > maxCapacityMinutes) {
       // Omit non-hard deadline tasks if work capacity is exceeded
       if (!task.is_hard_deadline || !task.deadline?.startsWith(date)) {
         continue;
@@ -106,7 +114,7 @@ export function generateFallbackPlan(input: PlannerInputContext): GeneratedPlanO
     }
 
     // Schedule the task
-    const duration = task.estimated_effort_minutes || 30;
+    const duration = task.calibrated_effort_minutes ?? task.estimated_effort_minutes ?? 30;
     planItems.push({
       type: 'task',
       ref_id: task.id,
@@ -184,7 +192,14 @@ export function generateFallbackReplan(input: import('../types/planner').Replann
     const bFit = Math.abs(energyOrder[b.energy_requirement] - userVal);
     if (aFit !== bFit) return aFit - bFit;
 
-    return a.estimated_effort_minutes - b.estimated_effort_minutes;
+    const blockOrder: Record<string, number> = { morning: 1, none: 2, afternoon: 3, night: 4 };
+    const aBlock = blockOrder[a.preferred_time_block || 'none'] || 2;
+    const bBlock = blockOrder[b.preferred_time_block || 'none'] || 2;
+    if (aBlock !== bBlock) return aBlock - bBlock;
+
+    const aEffort = a.calibrated_effort_minutes ?? a.estimated_effort_minutes;
+    const bEffort = b.calibrated_effort_minutes ?? b.estimated_effort_minutes;
+    return aEffort - bEffort;
   });
 
   const scheduledNudges = new Set<NudgeType>();
@@ -209,7 +224,7 @@ export function generateFallbackReplan(input: import('../types/planner').Replann
   let lastWasHigh = false;
 
   for (const task of sorted) {
-    const duration = task.estimated_effort_minutes || 30;
+    const duration = task.calibrated_effort_minutes ?? task.estimated_effort_minutes ?? 30;
     const itemEndTime = new Date(currentTimeISO).getTime() + duration * 60 * 1000;
 
     if (itemEndTime > windowEnd) {

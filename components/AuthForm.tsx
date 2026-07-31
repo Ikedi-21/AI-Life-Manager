@@ -1,20 +1,43 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { supabase } from '../lib/supabase/client';
 import { BrandMark } from './BrandMark';
+import {
+  detectUserTimezone,
+  detectUserLanguage,
+  getAvailableTimezones,
+  SUPPORTED_LANGUAGES,
+} from '../lib/utils/timezones';
 
 interface AuthFormProps {
   onSuccess: () => void;
 }
 
 export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
+  const t = useTranslations('auth');
+  const tSettings = useTranslations('settings');
+
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [wakeTime, setWakeTime] = useState('07:00');
   const [sleepTime, setSleepTime] = useState('23:00');
   const [energyProfile, setEnergyProfile] = useState('balanced');
+
+  const [timezone, setTimezone] = useState('UTC');
+  const [language, setLanguage] = useState('en');
+  const [timezoneSearch, setTimezoneSearch] = useState('');
+  const availableTimezones = getAvailableTimezones();
+
+  useEffect(() => {
+    const detectedTz = detectUserTimezone();
+    const detectedLang = detectUserLanguage();
+    setTimezone(detectedTz);
+    setTimezoneSearch(detectedTz);
+    setLanguage(detectedLang);
+  }, []);
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -34,12 +57,13 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
         if (error) throw error;
 
         if (data.user) {
-          // Update profile preferences
           await supabase.from('profiles').upsert({
             id: data.user.id,
-            wake_time: wakeTime,
-            sleep_time: sleepTime,
+            wake_time: `${wakeTime}:00`,
+            sleep_time: `${sleepTime}:00`,
             energy_profile: energyProfile,
+            timezone: timezone || 'UTC',
+            language: language || 'en',
           });
         }
         onSuccess();
@@ -60,6 +84,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
     }
   };
 
+  const filteredTimezones = availableTimezones.filter((tz) =>
+    tz.toLowerCase().includes(timezoneSearch.toLowerCase())
+  );
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-ink">
       <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm p-6 space-y-5">
@@ -68,7 +96,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
           <div>
             <h1 className="font-display text-xl font-bold text-parchment">ALIM</h1>
             <p className="text-xs text-slate-light font-mono uppercase tracking-[0.1em] mt-0.5">
-              {isSignUp ? 'Create an energy-aware account' : 'Sign in to your daily planner'}
+              {isSignUp ? t('signUpTitle') : t('signInTitle')}
             </p>
           </div>
         </div>
@@ -81,11 +109,11 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs font-semibold text-parchment mb-1">Email</label>
+            <label className="block text-xs font-semibold text-parchment mb-1">{t('emailLabel')}</label>
             <input
               type="email"
               required
-              placeholder="you@example.com"
+              placeholder={t('emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2 bg-ink border border-slate-ui/20 rounded-lg text-sm text-parchment placeholder-slate-ui focus:outline-none focus:border-brass"
@@ -93,11 +121,11 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-parchment mb-1">Password</label>
+            <label className="block text-xs font-semibold text-parchment mb-1">{t('passwordLabel')}</label>
             <input
               type="password"
               required
-              placeholder="••••••••"
+              placeholder={t('passwordPlaceholder')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 bg-ink border border-slate-ui/20 rounded-lg text-sm text-parchment placeholder-slate-ui focus:outline-none focus:border-brass"
@@ -106,10 +134,12 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
 
           {isSignUp && (
             <div className="space-y-3 pt-2 border-t border-slate-ui/15">
-              <p className="text-xs font-semibold text-brass uppercase tracking-wider">Onboarding Preferences</p>
+              <p className="text-xs font-semibold text-brass uppercase tracking-wider">
+                {t('onboardingTitle')}
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-slate-light mb-0.5">Wake Time</label>
+                  <label className="block text-xs text-slate-light mb-0.5">{t('wakeTimeLabel')}</label>
                   <input
                     type="time"
                     value={wakeTime}
@@ -118,7 +148,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-light mb-0.5">Sleep Time</label>
+                  <label className="block text-xs text-slate-light mb-0.5">{t('sleepTimeLabel')}</label>
                   <input
                     type="time"
                     value={sleepTime}
@@ -129,15 +159,74 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
               </div>
 
               <div>
-                <label className="block text-xs text-slate-light mb-0.5">Energy Rhythm</label>
+                <label className="block text-xs text-slate-light mb-0.5">{t('energyRhythmLabel')}</label>
                 <select
                   value={energyProfile}
                   onChange={(e) => setEnergyProfile(e.target.value)}
                   className="w-full px-2 py-1.5 bg-ink border border-slate-ui/20 rounded-lg text-xs text-parchment"
                 >
-                  <option value="morning_person">Morning Peak (Early Bird)</option>
-                  <option value="balanced">Balanced Throughout Day</option>
-                  <option value="night_owl">Evening Peak (Night Owl)</option>
+                  <option value="morning_person">{tSettings('morningPerson')}</option>
+                  <option value="balanced">{tSettings('balanced')}</option>
+                  <option value="night_owl">{tSettings('nightOwl')}</option>
+                </select>
+              </div>
+
+              {/* Timezone Auto-Detect & Selection */}
+              <div>
+                <div className="flex items-center justify-between mb-0.5">
+                  <label className="block text-xs text-slate-light">{t('timezoneLabel')}</label>
+                  <span className="text-[10px] text-brass font-mono">{t('timezoneConfirmSub')}</span>
+                </div>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={timezoneSearch}
+                    onChange={(e) => {
+                      setTimezoneSearch(e.target.value);
+                      if (availableTimezones.includes(e.target.value)) {
+                        setTimezone(e.target.value);
+                      }
+                    }}
+                    placeholder={t('timezonePlaceholder')}
+                    className="w-full px-2 py-1.5 bg-ink border border-slate-ui/20 rounded-lg text-xs text-parchment font-mono focus:outline-none focus:border-brass"
+                  />
+                  {timezoneSearch &&
+                    timezoneSearch !== timezone &&
+                    filteredTimezones.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-1 max-h-32 overflow-y-auto bg-ink-light border border-slate-ui/20 rounded-lg shadow-lg z-20">
+                        {filteredTimezones.slice(0, 10).map((tz) => (
+                          <button
+                            key={tz}
+                            type="button"
+                            onClick={() => {
+                              setTimezone(tz);
+                              setTimezoneSearch(tz);
+                            }}
+                            className="w-full text-left px-2 py-1 text-xs text-parchment hover:bg-slate-ui/20 font-mono"
+                          >
+                            {tz}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              </div>
+
+              {/* Language Selection */}
+              <div>
+                <label className="block text-xs text-slate-light mb-0.5">
+                  {t('languageLabel')}
+                </label>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="w-full px-2 py-1.5 bg-ink border border-slate-ui/20 rounded-lg text-xs text-parchment"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -148,7 +237,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
             disabled={loading}
             className="w-full py-2.5 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-bold transition-colors mt-2"
           >
-            {loading ? 'Processing...' : isSignUp ? 'Create Account' : 'Sign In'}
+            {loading ? t('processing') : isSignUp ? t('createAccount') : t('signIn')}
           </button>
         </form>
 
@@ -162,8 +251,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
             className="text-xs text-brass hover:underline"
           >
             {isSignUp
-              ? 'Already have an account? Sign in'
-              : "Don't have an account? Sign up"}
+              ? t('alreadyHaveAccount')
+              : t('noAccount')}
           </button>
         </div>
       </div>

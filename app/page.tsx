@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { User } from '@supabase/supabase-js';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessagesForLocale } from '../lib/i18n/config';
 import { supabase } from '../lib/supabase/client';
 import { Navbar } from '../components/Navbar';
 import { PlanItemList, PlanItem } from '../components/PlanItemList';
 import { TaskFormModal, CreateTaskPayload } from '../components/TaskFormModal';
-import { EnergyModal } from '../components/EnergyModal';
 import { AuthForm } from '../components/AuthForm';
 import { generateFallbackPlan, generateFallbackReplan } from '../lib/planner/fallback-planner';
 import { PlannerInputContext, ReplannerInputContext, EnergyLevel, PlanItemOutput } from '../lib/types/planner';
@@ -17,6 +18,9 @@ import { EditPlanModal } from '../components/EditPlanModal';
 import { ReplanWatcherToast } from '../components/ReplanWatcherToast';
 import { RecapPromptToast } from '../components/RecapPromptToast';
 import { AddTaskReplanPromptModal } from '../components/AddTaskReplanPromptModal';
+import { SettingsModal } from '../components/SettingsModal';
+import { TaskListModal } from '../components/TaskListModal';
+import { Bell, X } from 'lucide-react';
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
@@ -26,6 +30,16 @@ export default function Home() {
   const [energyLevel, setEnergyLevel] = useState<EnergyLevel>('medium');
   const [wakeTime, setWakeTime] = useState('07:00');
   const [sleepTime, setSleepTime] = useState('23:00');
+  const [energyProfile, setEnergyProfile] = useState('balanced');
+  const [reminderTone, setReminderTone] = useState('chime');
+  const [timezone, setTimezone] = useState('UTC');
+  const [language, setLanguage] = useState('en');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isTaskListOpen, setIsTaskListOpen] = useState(false);
+
+  // Reminders / Notification state
+  const [remindedItemIds, setRemindedItemIds] = useState<Set<string>>(new Set());
+  const [activeReminder, setActiveReminder] = useState<{ id: string; title: string; item_type: string } | null>(null);
 
   // Plan state
   const [planDate] = useState<string>(new Date().toISOString().slice(0, 10));
@@ -51,7 +65,6 @@ export default function Home() {
 
   // Modals
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  const [isEnergyModalOpen, setIsEnergyModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDiffModalOpen, setIsDiffModalOpen] = useState(false);
   const [oldDiffItems, setOldDiffItems] = useState<PlanItem[]>([]);
@@ -61,6 +74,8 @@ export default function Home() {
   const [isRecapModalOpen, setIsRecapModalOpen] = useState(false);
   const [recapData, setRecapData] = useState<RecapData | null>(null);
   const [isRecapLoading, setIsRecapLoading] = useState(false);
+
+  const messages = getMessagesForLocale(language);
 
   // Check auth & fetch initial data
   const loadUserData = useCallback(async (currentUser: User) => {
@@ -77,6 +92,10 @@ export default function Home() {
       if (profile) {
         if (profile.wake_time) setWakeTime(profile.wake_time.slice(0, 5));
         if (profile.sleep_time) setSleepTime(profile.sleep_time.slice(0, 5));
+        if (profile.energy_profile) setEnergyProfile(profile.energy_profile);
+        if (profile.reminder_tone) setReminderTone(profile.reminder_tone);
+        if (profile.timezone) setTimezone(profile.timezone);
+        if (profile.language) setLanguage(profile.language);
       }
 
       // 2. Check if energy log exists for today
@@ -114,52 +133,92 @@ export default function Home() {
           .eq('daily_plan_id', existingPlan.id)
           .order('order_index', { ascending: true });
 
-        if (items) {
-          setPlanItems(items as PlanItem[]);
-        }
+        setPlanItems((items || []) as PlanItem[]);
       } else {
         setPlanStatus('none');
         setPlanItems([]);
       }
     } catch (err) {
-      console.error('Error loading user data:', err);
+      console.error('Failed to load user data:', err);
     }
-  }, []);
+  }, [planDate]);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-      if (user) loadUserData(user);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const u = session?.user ?? null;
+      setUser(u);
+      if (u) loadUserData(u);
       setLoading(false);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) loadUserData(currentUser);
+      const u = session?.user ?? null;
+      setUser(u);
+      if (u) loadUserData(u);
+      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
   }, [loadUserData]);
 
-  // Client-Side Overrun Watcher (runs while Today screen is active)
+  // Audio reminder player helper
+  const playReminderAudio = (tone: string) => {
+    if (tone === 'none') return;
+    try {
+      const audio = new Audio(`/audio/${tone}.wav`);
+      audio.play().catch((err) => {
+        console.warn('Audio playback waiting for user interaction:', err);
+      });
+    } catch (e) {
+      console.error('Audio play error:', e);
+    }
+  };
+
+  // Client-Side Active Reminder Scheduler & Watcher
   useEffect(() => {
-    const OVERRUN_THRESHOLD_MS = 30 * 60 * 1000; // 30 minutes threshold
+    if (planItems.length === 0) return;
+
+    const interval = setInterval(() => {
+      const now = new Date();
+
+      planItems.forEach((item) => {
+        if (item.status === 'completed' || item.status === 'skipped') return;
+        if (remindedItemIds.has(item.id)) return;
+
+        const scheduledTime = new Date(item.scheduled_start);
+        const timeDiffMs = now.getTime() - scheduledTime.getTime();
+
+        if (timeDiffMs >= 0 && timeDiffMs <= 120000) {
+          setActiveReminder({ id: item.id, title: item.title, item_type: item.item_type });
+          setRemindedItemIds((prev) => new Set(prev).add(item.id));
+          playReminderAudio(reminderTone);
+        }
+      });
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [planItems, remindedItemIds, reminderTone]);
+
+  // Overrun Watcher: Check if any item has overrun by > 15 minutes
+  useEffect(() => {
+    if (planItems.length === 0) return;
 
     const checkOverruns = () => {
-      const now = Date.now();
+      const now = new Date();
       const newlyFlagged: string[] = [];
 
       planItems.forEach((item) => {
-        if (item.status === 'pending') {
-          const endTime = new Date(item.scheduled_end).getTime();
-          if (now > endTime + OVERRUN_THRESHOLD_MS) {
-            if (!dismissedFlaggedItemIds.has(item.id)) {
-              newlyFlagged.push(item.id);
-            }
-          }
+        if (item.status === 'completed' || item.status === 'skipped') return;
+        if (dismissedFlaggedItemIds.has(item.id)) return;
+
+        const scheduledEnd = new Date(item.scheduled_end);
+        const overrunMs = now.getTime() - scheduledEnd.getTime();
+        const overrunMins = overrunMs / 60000;
+
+        if (overrunMins > 15) {
+          newlyFlagged.push(item.id);
         }
       });
 
@@ -170,25 +229,21 @@ export default function Home() {
     };
 
     checkOverruns();
-    const interval = setInterval(checkOverruns, 30000);
+    const interval = setInterval(checkOverruns, 60000);
     return () => clearInterval(interval);
   }, [planItems, dismissedFlaggedItemIds]);
 
-  // Scheduled Evening Recap Watcher (Trigger A: e.g. 9pm or sleep_time - 1 hour reached)
+  // Scheduled Evening Recap Trigger
   useEffect(() => {
+    if (planStatus === 'completed' || hasDismissedRecapPrompt) return;
+
     const checkScheduledRecap = () => {
       const now = new Date();
-      const currentHour = now.getHours();
+      const [sleepH, sleepM] = sleepTime.split(':').map((v) => parseInt(v, 10));
+      const targetMin = sleepH * 60 + sleepM - 30;
+      const currentMin = now.getHours() * 60 + now.getMinutes();
 
-      let recapHour = 21; // Default 9pm
-      if (sleepTime) {
-        const sleepHour = parseInt(sleepTime.split(':')[0], 10);
-        if (!isNaN(sleepHour)) {
-          recapHour = Math.max(18, sleepHour - 1);
-        }
-      }
-
-      if (currentHour >= recapHour && planStatus !== 'completed' && !hasDismissedRecapPrompt) {
+      if (currentMin >= targetMin && currentMin < targetMin + 60) {
         setIsRecapPromptVisible(true);
       }
     };
@@ -199,28 +254,39 @@ export default function Home() {
   }, [sleepTime, planStatus, hasDismissedRecapPrompt]);
 
   // Log energy level & auto-build plan
-  const handleSelectEnergy = async (level: EnergyLevel, numeric: number) => {
+  const handleCommitEnergy = async (level: EnergyLevel) => {
+    const numericMap = { low: 2, medium: 3, high: 5 };
+    const numeric = numericMap[level];
+    
+    const prevLogged = hasLoggedEnergyToday;
     setEnergyLevel(level);
     setHasLoggedEnergyToday(true);
+
     if (user) {
+      const context = prevLogged ? 'on_demand' : `initial: ${level}`;
       await supabase.from('energy_logs').insert({
         user_id: user.id,
         energy_level: numeric,
-        notes: `Logged via web UI: ${level}`,
+        notes: context,
       });
     }
-    // Step 2 & 3: Auto-trigger plan generation
-    await handleRegeneratePlan(level);
+
+    if (!prevLogged) {
+      await handleRegeneratePlan(level);
+    }
   };
 
-  // Skip energy check-in (uses default 'medium')
-  const handleSkipEnergy = async () => {
-    setEnergyLevel('medium');
-    setHasLoggedEnergyToday(true);
-    await handleRegeneratePlan('medium');
+  const handleFocusEnergyDial = () => {
+    const el = document.getElementById('today-energy-dial');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const dial = el.querySelector('[role="slider"]') as HTMLDivElement;
+      if (dial) {
+        dial.focus();
+      }
+    }
   };
 
-  // Commit draft plan -> status = "committed"
   const handleCommitPlan = async () => {
     if (!user) return;
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -233,7 +299,6 @@ export default function Home() {
     setPlanStatus('committed');
   };
 
-  // Save client-side manual edits (zero AI call)
   const handleSaveManualEdits = async (updatedItems: PlanItem[]) => {
     if (!user) return;
     setPlanItems(updatedItems);
@@ -251,7 +316,6 @@ export default function Home() {
     }
   };
 
-  // Create new task
   const handleCreateTask = async (taskPayload: CreateTaskPayload) => {
     if (!user) return;
     const { error } = await supabase.from('tasks').insert({
@@ -263,58 +327,123 @@ export default function Home() {
       energy_required: taskPayload.energy_required,
       deadline: taskPayload.deadline,
       is_hard_deadline: taskPayload.is_hard_deadline,
+      preferred_time_block: taskPayload.preferred_time_block || 'none',
       status: 'pending',
     });
 
     if (error) throw error;
 
-    // Step 4: Surface lightweight prompt if a plan is committed for today
     if (planStatus === 'committed' || planStatus === 'active') {
       setNewlyAddedTaskTitle(taskPayload.title);
       setIsAddTaskReplanPromptOpen(true);
     }
   };
 
-  // Update Plan Item Status (Completed / Skipped / Pending)
   const handleUpdateItemStatus = async (
     itemId: string,
     newStatus: 'completed' | 'skipped' | 'pending'
   ) => {
-    // Optimistic UI update
+    const item = planItems.find((i) => i.id === itemId);
+
     setPlanItems((prev) =>
       prev.map((item) => (item.id === itemId ? { ...item, status: newStatus } : item))
     );
 
     if (user) {
-      await supabase.from('plan_items').update({ status: newStatus }).eq('id', itemId);
-    }
+      await supabase
+        .from('plan_items')
+        .update({ status: newStatus })
+        .eq('id', itemId);
 
-    // ON user marking any task as "skipped" -> IMMEDIATELY flag for replan (no threshold wait needed)
-    if (newStatus === 'skipped' && !dismissedFlaggedItemIds.has(itemId)) {
-      setFlaggedOverrunItemIds((prev) => Array.from(new Set([...prev, itemId])));
-      setIsWatcherToastVisible(true);
+      if (item && item.ref_id) {
+        if (newStatus === 'completed') {
+          await supabase.from('tasks').update({ status: 'completed' }).eq('id', item.ref_id);
+
+          await supabase.from('task_completions').insert({
+            user_id: user.id,
+            task_id: item.ref_id,
+            actual_duration: item.duration_minutes,
+            energy_level_at_completion: energyLevel === 'low' ? 2 : energyLevel === 'high' ? 5 : 3,
+          });
+        } else if (newStatus === 'pending') {
+          await supabase.from('tasks').update({ status: 'pending' }).eq('id', item.ref_id);
+          await supabase.from('task_completions').delete().eq('task_id', item.ref_id);
+        }
+      }
     }
   };
 
-  // ON "Keep current plan" -> dismiss banner & don't ask again for this same set of flagged items
+  const handleSaveSettings = async (settings: {
+    wakeTime: string;
+    sleepTime: string;
+    energyProfile: string;
+    reminderTone: string;
+    timezone: string;
+    language: string;
+  }) => {
+    if (!user) return;
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        wake_time: `${settings.wakeTime}:00`,
+        sleep_time: `${settings.sleepTime}:00`,
+        energy_profile: settings.energyProfile,
+        timezone: settings.timezone,
+        language: settings.language,
+      })
+      .eq('id', user.id);
+
+    if (error) throw error;
+
+    setWakeTime(settings.wakeTime);
+    setSleepTime(settings.sleepTime);
+    setEnergyProfile(settings.energyProfile);
+    setReminderTone(settings.reminderTone);
+    setTimezone(settings.timezone);
+    setLanguage(settings.language);
+  };
+
+  const handleDeleteTask = async (itemId: string, taskRefId: string) => {
+    setPlanItems((prev) => prev.filter((item) => item.id !== itemId));
+
+    if (user) {
+      const { error: taskError } = await supabase
+        .from('tasks')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', taskRefId);
+        
+      if (taskError) {
+        console.error('Failed to soft-delete task:', taskError);
+      }
+
+      const { error: itemError } = await supabase
+        .from('plan_items')
+        .delete()
+        .eq('id', itemId);
+        
+      if (itemError) {
+        console.error('Failed to delete plan item:', itemError);
+      }
+    }
+  };
+
   const handleKeepCurrentPlan = () => {
     setIsWatcherToastVisible(false);
     setIsDiffModalOpen(false);
     setDismissedFlaggedItemIds((prev) => new Set([...prev, ...flaggedOverrunItemIds]));
   };
 
-  // Generate / Regenerate Daily Plan (Supports Mid-Day Replanning)
   const handleRegeneratePlan = async (overrideEnergy?: EnergyLevel) => {
     if (!user) return;
     setIsGenerating(true);
 
     try {
-      // 1. Fetch pending tasks from DB
       const { data: dbTasks } = await supabase
         .from('tasks')
         .select('*')
         .eq('user_id', user.id)
-        .eq('status', 'pending');
+        .eq('status', 'pending')
+        .is('deleted_at', null);
 
       const pendingTasks = (dbTasks || []).map((t) => ({
         id: t.id,
@@ -324,9 +453,9 @@ export default function Home() {
         estimated_effort_minutes: t.estimated_duration || 30,
         energy_requirement: (t.energy_required as EnergyLevel) || 'medium',
         priority_hint: t.effort_level as 'low' | 'medium' | 'high',
+        preferred_time_block: t.preferred_time_block || 'none',
       }));
 
-      // Identify resolved items from existing plan
       const resolvedItems = planItems.filter((i) => i.status === 'completed' || i.status === 'skipped');
       const isMidDayReplan = resolvedItems.length > 0;
       const currentTimeISO = new Date().toISOString();
@@ -348,7 +477,6 @@ export default function Home() {
         logged_at: currentTimeISO,
       };
 
-      // Determine remaining nudge requirements
       const resolvedNudgeTypes = new Set(
         resolvedItems
           .filter((i) => i.item_type === 'nudge' || i.item_type === 'break')
@@ -396,84 +524,150 @@ export default function Home() {
             nudge_requirements: allNudges,
           };
 
-      // Capture pending items prior to replan for diff comparison
-      const oldRemainingItems = planItems.filter((i) => i.status === 'pending');
+      const functionName = isMidDayReplan ? 'replan-day' : 'generate-daily-plan';
 
-      // 2. Attempt Edge Function invoke first
-      let success = false;
-      try {
-        const { data: edgeRes, error: edgeErr } = await supabase.functions.invoke('generate-plan', {
-          body: payload,
-        });
+      const { data: edgeRes, error: edgeErr } = await supabase.functions.invoke(functionName, {
+        body: payload,
+      });
 
-        if (!edgeErr && edgeRes?.items) {
-          const updatedItems = isMidDayReplan ? [...resolvedItems, ...edgeRes.items] : edgeRes.items;
-          setPlanItems(updatedItems as PlanItem[]);
-          setPlanSource(edgeRes.source || 'ai');
-          setAiNotes(edgeRes.ai_notes || null);
-          if (!isMidDayReplan) {
-            setPlanStatus('draft');
-          }
+      const rawItems: any[] = edgeRes?.schedule || edgeRes?.items || [];
 
-          if (isMidDayReplan) {
-            setOldDiffItems(oldRemainingItems);
-            setNewDiffItems((edgeRes.new_remaining_items || edgeRes.items) as PlanItem[]);
-            setIsDiffModalOpen(true);
-          }
-          success = true;
-        }
-      } catch (err) {
-        console.warn('Edge function unavailable, using fallback planner:', err);
-      }
+      if (!edgeErr && edgeRes && rawItems.length > 0) {
+        const aiStrategyNotes: string = edgeRes.ai_notes || edgeRes.replan_strategy_notes || '';
 
-      // 3. Client Fallback Replanner/Planner
-      if (!success) {
-        console.log('Running deterministic client fallback planner/replanner...');
-        setPlanSource('fallback_rule');
-        const fallback = isMidDayReplan
-          ? generateFallbackReplan(payload as ReplannerInputContext)
-          : generateFallbackPlan(payload as PlannerInputContext);
-
-        const { data: existingPlan } = await supabase
+        const { data: planRecord } = await supabase
           .from('daily_plans')
+          .upsert(
+            {
+              user_id: user.id,
+              plan_date: planDate,
+              status: isMidDayReplan ? planStatus : 'draft',
+              source: 'ai',
+            },
+            { onConflict: 'user_id,plan_date' }
+          )
           .select('id')
-          .eq('user_id', user.id)
-          .eq('plan_date', planDate)
           .single();
 
-        let planId = existingPlan?.id;
+        if (planRecord) {
+          const planId = planRecord.id;
 
-        if (planId) {
-          await supabase
-            .from('plan_items')
-            .delete()
-            .eq('daily_plan_id', planId)
-            .eq('status', 'pending');
-        } else {
-          const { data: newPlan } = await supabase
-            .from('daily_plans')
-            .insert({ user_id: user.id, plan_date: planDate, status: 'draft', source: 'fallback_rule' })
-            .select('id')
-            .single();
-          planId = newPlan?.id;
-        }
+          const oldRemainingItems = planItems.filter(
+            (i) => i.status !== 'completed' && i.status !== 'skipped'
+          );
 
-        if (planId) {
-          const newDbItems = fallback.items.map((item: PlanItemOutput, idx: number) => {
-            const start = new Date(item.scheduled_time);
-            const duration = item.duration_minutes || (item.type === 'nudge' ? 15 : 30);
-            const end = new Date(start.getTime() + duration * 60 * 1000);
+          if (isMidDayReplan) {
+            await supabase
+              .from('plan_items')
+              .delete()
+              .eq('daily_plan_id', planId)
+              .neq('status', 'completed')
+              .neq('status', 'skipped');
+          } else {
+            await supabase.from('plan_items').delete().eq('daily_plan_id', planId);
+          }
+
+          const dbItems = rawItems.map((item: any, idx: number) => {
+            const startTime = item.scheduled_time || item.scheduled_start || currentTimeISO;
+            const duration = item.duration_minutes || 30;
+            const endTime = item.scheduled_end || new Date(new Date(startTime).getTime() + duration * 60000).toISOString();
+            const titleStr = item.title || item.reasoning_short || (item.nudge_type ? `Nudge: ${item.nudge_type}` : 'Scheduled Task');
+
             return {
               daily_plan_id: planId,
               user_id: user.id,
               ref_id: item.ref_id || null,
-              title: item.reasoning_short,
+              title: titleStr,
+              item_type: item.type || 'task',
+              scheduled_start: startTime,
+              scheduled_end: endTime,
+              duration_minutes: duration,
+              order_index: (resolvedItems.length || 0) + idx,
+              status: 'pending',
+              reasoning_short: item.reasoning_short || null,
+            };
+          });
+
+          const { data: insertedItems } = await supabase
+            .from('plan_items')
+            .insert(dbItems)
+            .select('*');
+
+          if (insertedItems) {
+            const finalMerged = isMidDayReplan ? [...resolvedItems, ...insertedItems] : insertedItems;
+
+            setPlanItems(finalMerged as PlanItem[]);
+            setPlanSource('ai');
+            setAiNotes(aiStrategyNotes);
+            if (!isMidDayReplan) {
+              setPlanStatus('draft');
+            }
+
+            if (isMidDayReplan) {
+              setOldDiffItems(oldRemainingItems);
+              setNewDiffItems(insertedItems as PlanItem[]);
+              setIsDiffModalOpen(true);
+            }
+          }
+        }
+      } else {
+        const fallback = isMidDayReplan
+          ? generateFallbackReplan(payload as ReplannerInputContext)
+          : generateFallbackPlan(payload as PlannerInputContext);
+
+        const { data: planRecord } = await supabase
+          .from('daily_plans')
+          .upsert(
+            {
+              user_id: user.id,
+              plan_date: planDate,
+              status: isMidDayReplan ? planStatus : 'draft',
+              source: 'fallback_rule',
+            },
+            { onConflict: 'user_id,plan_date' }
+          )
+          .select('id')
+          .single();
+
+        if (planRecord) {
+          const planId = planRecord.id;
+
+          const oldRemainingItems = planItems.filter(
+            (i) => i.status !== 'completed' && i.status !== 'skipped'
+          );
+
+          if (isMidDayReplan) {
+            await supabase
+              .from('plan_items')
+              .delete()
+              .eq('daily_plan_id', planId)
+              .neq('status', 'completed')
+              .neq('status', 'skipped');
+          } else {
+            await supabase.from('plan_items').delete().eq('daily_plan_id', planId);
+          }
+
+          let currentPointer = new Date(currentTimeISO);
+          const fallbackSchedule: PlanItemOutput[] = fallback.items || [];
+          const newDbItems = fallbackSchedule.map((item: PlanItemOutput, idx: number) => {
+            const start = item.scheduled_time ? new Date(item.scheduled_time) : new Date(currentPointer);
+            const duration = item.duration_minutes || 30;
+            const end = new Date(start.getTime() + duration * 60000);
+            currentPointer = end;
+            const titleStr = item.reasoning_short || (item.nudge_type ? `Nudge: ${item.nudge_type}` : 'Task');
+
+            return {
+              daily_plan_id: planId,
+              user_id: user.id,
+              ref_id: item.ref_id || null,
+              title: titleStr,
               item_type: item.type,
               scheduled_start: start.toISOString(),
               scheduled_end: end.toISOString(),
               duration_minutes: duration,
               order_index: (resolvedItems.length || 0) + idx,
               status: 'pending',
+              reasoning_short: item.reasoning_short,
             };
           });
 
@@ -530,7 +724,6 @@ export default function Home() {
         });
       }
 
-      // Step 4: UPDATE daily_plan.status -> "completed"
       await supabase
         .from('daily_plans')
         .update({ status: 'completed' })
@@ -561,115 +754,167 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-ink flex items-center justify-center text-slate-light text-sm">
-        <div className="flex items-center space-x-3">
-          <div className="w-5 h-5 border-2 border-brass border-t-transparent rounded-full animate-spin" />
-          <span className="font-mono text-xs uppercase tracking-wider">Loading ALIM…</span>
+      <NextIntlClientProvider locale={language} messages={messages} timeZone={timezone}>
+        <div className="min-h-screen bg-ink flex items-center justify-center text-slate-light text-sm">
+          <div className="flex items-center space-x-3">
+            <div className="w-5 h-5 border-2 border-brass border-t-transparent rounded-full animate-spin" />
+            <span className="font-mono text-xs uppercase tracking-wider">Loading ALIM…</span>
+          </div>
         </div>
-      </div>
+      </NextIntlClientProvider>
     );
   }
 
   if (!user) {
-    return <AuthForm onSuccess={() => loadUserData} />;
+    return (
+      <NextIntlClientProvider locale={language} messages={messages} timeZone={timezone}>
+        <AuthForm onSuccess={() => loadUserData} />
+      </NextIntlClientProvider>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-ink text-parchment flex flex-col pb-12">
-      <Navbar
-        userEmail={user.email || null}
-        currentEnergy={energyLevel}
-        onOpenEnergyModal={() => setIsEnergyModalOpen(true)}
-        onOpenTaskModal={() => setIsTaskModalOpen(true)}
-        onOpenRecapModal={handleOpenRecap}
-        onSignOut={handleSignOut}
-      />
-
-      <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4">
-        <PlanItemList
-          planDate={planDate}
-          planSource={planSource}
-          planStatus={planStatus}
+    <NextIntlClientProvider locale={language} messages={messages} timeZone={timezone}>
+      <div className="min-h-screen bg-ink text-parchment flex flex-col pb-12">
+        <Navbar
+          userEmail={user.email || null}
+          currentEnergy={energyLevel}
+          onOpenEnergyModal={handleFocusEnergyDial}
+          onOpenTaskModal={() => setIsTaskModalOpen(true)}
+          onOpenTaskList={() => setIsTaskListOpen(true)}
+          onOpenRecapModal={handleOpenRecap}
+          onSignOut={handleSignOut}
           hasLoggedEnergyToday={hasLoggedEnergyToday}
-          aiNotes={aiNotes}
-          items={planItems}
-          isGenerating={isGenerating}
-          onUpdateStatus={handleUpdateItemStatus}
-          onRegenerate={handleRegeneratePlan}
-          onCommitPlan={handleCommitPlan}
-          onEditPlan={() => setIsEditModalOpen(true)}
-          onOpenEnergyModal={() => setIsEnergyModalOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
         />
-      </main>
 
-      <TaskFormModal
-        isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
-        onSubmit={handleCreateTask}
-      />
+        <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4">
+          <PlanItemList
+            planDate={planDate}
+            planSource={planSource}
+            planStatus={planStatus}
+            hasLoggedEnergyToday={hasLoggedEnergyToday}
+            aiNotes={aiNotes}
+            items={planItems}
+            isGenerating={isGenerating}
+            wakeTime={wakeTime}
+            sleepTime={sleepTime}
+            userTimezone={timezone}
+            onUpdateStatus={handleUpdateItemStatus}
+            onRegenerate={handleRegeneratePlan}
+            onCommitPlan={handleCommitPlan}
+            onEditPlan={() => setIsEditModalOpen(true)}
+            onOpenEnergyModal={handleFocusEnergyDial}
+            currentEnergy={energyLevel}
+            onCommitEnergy={handleCommitEnergy}
+            onDeleteTask={handleDeleteTask}
+          />
+        </main>
 
-      <EnergyModal
-        isOpen={isEnergyModalOpen}
-        currentLevel={energyLevel}
-        onClose={() => setIsEnergyModalOpen(false)}
-        onSelectLevel={handleSelectEnergy}
-        onSkip={handleSkipEnergy}
-      />
+        <TaskFormModal
+          isOpen={isTaskModalOpen}
+          onClose={() => setIsTaskModalOpen(false)}
+          onSubmit={handleCreateTask}
+        />
 
-      <EditPlanModal
-        isOpen={isEditModalOpen}
-        items={planItems}
-        onClose={() => setIsEditModalOpen(false)}
-        onSave={handleSaveManualEdits}
-      />
+        <EditPlanModal
+          isOpen={isEditModalOpen}
+          items={planItems}
+          onClose={() => setIsEditModalOpen(false)}
+          onSave={handleSaveManualEdits}
+        />
 
-      <ReplanDiffModal
-        isOpen={isDiffModalOpen}
-        aiNotes={aiNotes}
-        oldItems={oldDiffItems}
-        newItems={newDiffItems}
-        onClose={() => setIsDiffModalOpen(false)}
-        onApply={handleCommitPlan}
-        onKeepCurrent={handleKeepCurrentPlan}
-      />
+        <ReplanDiffModal
+          isOpen={isDiffModalOpen}
+          aiNotes={aiNotes}
+          oldItems={oldDiffItems}
+          newItems={newDiffItems}
+          onClose={() => setIsDiffModalOpen(false)}
+          onApply={handleCommitPlan}
+          onKeepCurrent={handleKeepCurrentPlan}
+        />
 
-      <DailyRecapModal
-        isOpen={isRecapModalOpen}
-        recap={recapData}
-        isLoading={isRecapLoading}
-        onClose={() => setIsRecapModalOpen(false)}
-      />
+        <DailyRecapModal
+          isOpen={isRecapModalOpen}
+          recap={recapData}
+          isLoading={isRecapLoading}
+          onClose={() => setIsRecapModalOpen(false)}
+        />
 
-      <ReplanWatcherToast
-        isVisible={isWatcherToastVisible}
-        flaggedCount={flaggedOverrunItemIds.length}
-        onReviewChanges={() => {
-          setIsWatcherToastVisible(false);
-          handleRegeneratePlan();
-        }}
-        onDismiss={handleKeepCurrentPlan}
-      />
+        <ReplanWatcherToast
+          isVisible={isWatcherToastVisible}
+          flaggedCount={flaggedOverrunItemIds.length}
+          onReviewChanges={() => {
+            setIsWatcherToastVisible(false);
+            handleRegeneratePlan();
+          }}
+          onDismiss={handleKeepCurrentPlan}
+        />
 
-      <RecapPromptToast
-        isVisible={isRecapPromptVisible}
-        onOpenRecap={handleOpenRecap}
-        onDismiss={() => {
-          setIsRecapPromptVisible(false);
-          setHasDismissedRecapPrompt(true);
-        }}
-      />
+        <RecapPromptToast
+          isVisible={isRecapPromptVisible}
+          onOpenRecap={handleOpenRecap}
+          onDismiss={() => {
+            setIsRecapPromptVisible(false);
+            setHasDismissedRecapPrompt(true);
+          }}
+        />
 
-      <AddTaskReplanPromptModal
-        isOpen={isAddTaskReplanPromptOpen}
-        taskTitle={newlyAddedTaskTitle || ''}
-        onConfirmReplan={() => {
-          setIsAddTaskReplanPromptOpen(false);
-          handleRegeneratePlan();
-        }}
-        onKeepInBacklog={() => {
-          setIsAddTaskReplanPromptOpen(false);
-        }}
-      />
-    </div>
+        <AddTaskReplanPromptModal
+          isOpen={isAddTaskReplanPromptOpen}
+          taskTitle={newlyAddedTaskTitle || ''}
+          onConfirmReplan={() => {
+            setIsAddTaskReplanPromptOpen(false);
+            handleRegeneratePlan();
+          }}
+          onKeepInBacklog={() => {
+            setIsAddTaskReplanPromptOpen(false);
+          }}
+        />
+
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          initialWakeTime={wakeTime}
+          initialSleepTime={sleepTime}
+          initialEnergyProfile={energyProfile}
+          initialReminderTone={reminderTone}
+          initialTimezone={timezone}
+          initialLanguage={language}
+          onSave={handleSaveSettings}
+        />
+
+        <TaskListModal
+          isOpen={isTaskListOpen}
+          userId={user?.id || null}
+          onClose={() => setIsTaskListOpen(false)}
+          onRefreshTodayPlan={() => user && loadUserData(user)}
+        />
+
+        {/* Active Reminder Toast Banner */}
+        {activeReminder && (
+          <div className="fixed top-4 left-4 right-4 z-50 p-4 bg-ink-light border-2 border-brass rounded-2xl flex items-center justify-between shadow-2xl animate-fade-in">
+            <div className="flex items-start space-x-3">
+              <Bell className="w-5 h-5 text-brass mt-0.5 shrink-0" strokeWidth={2} />
+              <div>
+                <span className="text-[10px] font-mono text-brass uppercase tracking-wider">
+                  Reminder: {activeReminder.item_type}
+                </span>
+                <h4 className="text-xs font-semibold text-parchment leading-tight">
+                  {activeReminder.title}
+                </h4>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveReminder(null)}
+              className="text-slate-ui hover:text-parchment text-sm p-1 transition-colors"
+            >
+              <X className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
+      </div>
+    </NextIntlClientProvider>
   );
 }

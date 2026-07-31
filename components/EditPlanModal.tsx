@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Pencil, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { PlanItem } from './PlanItemList';
 
 interface EditPlanModalProps {
@@ -74,11 +75,11 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
       <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3 shrink-0">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
-            <span>✏️</span>
+            <Pencil className="w-5 h-5 text-brass" strokeWidth={1.75} />
             <span>Edit Draft Plan</span>
           </h2>
-          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment text-lg transition-colors">
-            ✕
+          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment p-1 transition-colors">
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
@@ -103,19 +104,19 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => handleMoveUp(idx)}
-                    className="p-1 text-xs text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
+                    className="p-1 text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
                     title="Move Up"
                   >
-                    ▲
+                    <ChevronUp className="w-4 h-4" strokeWidth={2} />
                   </button>
                   <button
                     type="button"
                     disabled={idx === editedItems.length - 1}
                     onClick={() => handleMoveDown(idx)}
-                    className="p-1 text-xs text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
+                    className="p-1 text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
                     title="Move Down"
                   >
-                    ▼
+                    <ChevronDown className="w-4 h-4" strokeWidth={2} />
                   </button>
                 </div>
               </div>

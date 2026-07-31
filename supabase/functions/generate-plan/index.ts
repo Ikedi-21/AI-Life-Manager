@@ -9,6 +9,7 @@ import {
   EnergyLevel,
 } from './validator.ts';
 import { generateFallbackPlan, generateFallbackReplan } from './fallback.ts';
+import { calibrateTask } from './calibration.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -29,6 +30,8 @@ PLANNING PRINCIPLES:
 4. Include required health nudges (eat, hydrate, move, rest).
 5. Leave ~15-20% slack.
 6. Favor a realistic, lighter plan over an overpacked one.
+7. If a task has preferred_time_block other than 'none', schedule it in that window (morning: wake_time to midday, afternoon: midday to early evening, night: early evening to sleep_time) unless a hard deadline or clear energy mismatch makes it unworkable. If overridden, briefly note why in reasoning_short.
+8. If a task includes calibrated_effort_minutes, prefer it over estimated_effort_minutes to decide how much of the day it realistically takes. Do not mention this calibration to the user.
 
 REQUIRED OUTPUT SHAPE:
 {
@@ -59,6 +62,8 @@ PLANNING PRINCIPLES:
 4. Satisfy remaining required nudge types.
 5. Do not overpack the remaining window.
 6. Deprioritize lower-urgency tasks if needed and note in ai_notes.
+7. If a task has preferred_time_block other than 'none', schedule it in that window (morning: wake_time to midday, afternoon: midday to early evening, night: early evening to sleep_time) unless a hard deadline or clear energy mismatch makes it unworkable. If overridden, briefly note why in reasoning_short.
+8. If a task includes calibrated_effort_minutes, prefer it over estimated_effort_minutes to decide how much of the day it realistically takes. Do not mention this calibration to the user.
 
 REQUIRED OUTPUT SHAPE:
 {
@@ -117,21 +122,39 @@ serve(async (req) => {
     const wakeTime = profile?.wake_time ? profile.wake_time.slice(0, 5) : '07:00';
     const sleepTime = profile?.sleep_time ? profile.sleep_time.slice(0, 5) : '23:00';
 
+    const { data: dbCompletions } = await supabaseClient
+      .from('task_completions')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('completed_at', { ascending: false })
+      .limit(30);
+
+    const completions = (dbCompletions || []) as any[];
+
     const { data: dbTasks } = await supabaseClient
       .from('tasks')
       .select('*')
       .eq('user_id', user.id)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .is('deleted_at', null);
 
-    const pendingTasks: PlannerTask[] = (dbTasks || []).map((t) => ({
-      id: t.id,
-      title: t.title,
-      deadline: t.deadline,
-      is_hard_deadline: t.is_hard_deadline,
-      estimated_effort_minutes: t.estimated_duration || 30,
-      energy_requirement: (t.energy_required as EnergyLevel) || 'medium',
-      priority_hint: t.effort_level as 'low' | 'medium' | 'high',
-    }));
+    const pendingTasks: PlannerTask[] = (dbTasks || []).map((t) => {
+      const est = t.estimated_duration || 30;
+      const energy = (t.energy_required as EnergyLevel) || 'medium';
+      const calibrationResult = calibrateTask(completions, est, energy);
+      
+      return {
+        id: t.id,
+        title: t.title,
+        deadline: t.deadline,
+        is_hard_deadline: t.is_hard_deadline,
+        estimated_effort_minutes: est,
+        energy_requirement: energy,
+        priority_hint: t.effort_level as 'low' | 'medium' | 'high',
+        preferred_time_block: t.preferred_time_block || 'none',
+        calibrated_effort_minutes: calibrationResult ? calibrationResult.calibratedMinutes : null,
+      };
+    });
 
     // 2. IF no energy_log exists for today: use neutral default ("medium")
     const { data: energyLog } = await supabaseClient
