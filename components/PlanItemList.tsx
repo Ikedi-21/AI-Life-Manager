@@ -203,9 +203,9 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-6 lg:h-full lg:flex lg:flex-col">
       {/* Header & Progress Card */}
-      <div className="bg-ink-light border border-slate-ui/15 rounded-xl p-4">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-xl p-4 lg:shrink-0">
         <div className="flex items-start justify-between gap-4 mb-3">
           <div className="space-y-3 flex-grow">
             <div>
@@ -370,19 +370,19 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
         </div>
       ) : (
         /* Three Visual Sections Layout: Morning / Afternoon / Night */
-        <div className="space-y-6">
-          {(['morning', 'afternoon', 'night'] as SectionType[]).map((secKey) => {
-            const meta = SECTION_METADATA[secKey];
-            const sectionItems = sections[secKey];
-            const slackText = calculateSectionSlack(sectionItems, secKey, wakeTime, sleepTime, (key, params) => tSec(key, params));
+        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:flex-1 lg:min-h-0">
+          {(['morning', 'afternoon', 'night'] as SectionType[]).map((sec) => {
+            const meta = SECTION_METADATA[sec];
+            const secItems = sections[sec];
+            const slackText = calculateSectionSlack(secItems, sec, wakeTime, sleepTime, (key, params) => tSec(key, params));
 
             return (
               <section
-                key={secKey}
-                className="bg-ink-light border border-slate-ui/15 rounded-xl p-4 space-y-3"
+                key={sec}
+                className="bg-ink-light/50 border border-slate-ui/10 rounded-xl p-3 lg:flex lg:flex-col lg:h-full lg:overflow-hidden"
               >
                 {/* Section Header */}
-                <div className="flex items-center justify-between pb-2 border-b border-slate-ui/15">
+                <div className="flex items-center justify-between mb-3 px-1 lg:shrink-0 border-b border-slate-ui/15 pb-2">
                   <div className="flex items-center space-x-2">
                     <div
                       className={`w-7 h-7 rounded-full border flex items-center justify-center ${meta.colorClass.bg} ${meta.colorClass.border}`}
@@ -407,13 +407,13 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                 </div>
 
                 {/* Section Items List or Minimal Empty State */}
-                {sectionItems.length === 0 ? (
+                {secItems.length === 0 ? (
                   <div className="py-4 text-center text-xs font-mono text-slate-light/60 bg-ink/40 rounded-lg border border-dashed border-slate-ui/10">
                     {tSec(meta.emptyTextKey)}
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    {sectionItems.map((item) => {
+                  <div className="space-y-2 lg:overflow-y-auto lg:pr-1 lg:-mr-1 lg:flex-1 custom-scrollbar">
+                    {secItems.map((item) => {
                       const isNudge = item.item_type === 'nudge' || item.item_type === 'break';
                       const isDone = item.status === 'completed' || (item.status as string) === 'done';
                       const isSkipped = item.status === 'skipped';
@@ -470,12 +470,12 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
 
                             {/* Actions & Visible Delete Button */}
                             <div className="flex items-center space-x-1.5 shrink-0 pt-0.5">
-                              {/* Confirm Task Deletion After Completion - Exclude Nudges */}
-                              {!isNudge && isDone && item.ref_id && onDeleteTask && (
+                              {/* Confirm Task Deletion - Always Visible */}
+                              {onDeleteTask && (
                                 <button
                                   type="button"
                                   onClick={(e) =>
-                                    handleDeleteClick(item.id, item.ref_id!, item.title, e)
+                                    handleDeleteClick(item.id, item.ref_id || '', item.title, e)
                                   }
                                   className="px-2 py-1 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-colors"
                                   title={t('deleteCompletedTooltip')}

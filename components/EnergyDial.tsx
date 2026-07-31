@@ -44,6 +44,7 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [activeCrossAnimation, setActiveCrossAnimation] = useState<'low' | 'medium' | 'high' | null>(null);
+  const [ghostVisible, setGhostVisible] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragStartPos = useRef<{ x: number; y: number } | null>(null);
@@ -57,6 +58,16 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
       setVisualLevel('medium'); // default neutral
     }
   }, [value]);
+
+  // Fade in ghost needle over 200ms
+  useEffect(() => {
+    if (ghostValue) {
+      const timer = setTimeout(() => setGhostVisible(true), 50);
+      return () => clearTimeout(timer);
+    } else {
+      setGhostVisible(false);
+    }
+  }, [ghostValue]);
 
   // Handle local storage for onboarding tooltip
   useEffect(() => {
@@ -120,6 +131,15 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
   // Trigger brief visual pulse on zone crossing
   const setCrossingAnimation = (level: 'low' | 'medium' | 'high') => {
     setActiveCrossAnimation(level);
+    
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      try {
+        navigator.vibrate(10);
+      } catch (e) {
+        // silently no-op
+      }
+    }
+
     setTimeout(() => {
       setActiveCrossAnimation((prev) => (prev === level ? null : prev));
     }, 150);
@@ -244,8 +264,9 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
         strokeLinecap="round"
         className="transition-all duration-150"
         style={{
-          strokeWidth: isCrossedAnim ? 5 : isActive ? 4 : 2,
-          opacity: isActive ? 1 : 0.4,
+          strokeWidth: isActive ? 4 : 2,
+          opacity: isCrossedAnim ? 1 : isActive ? 1 : 0.4,
+          filter: isCrossedAnim ? 'brightness(1.5)' : 'brightness(1)',
         }}
       />
     );
@@ -353,8 +374,13 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
             {renderTick(TICK_ANGLES.high, COLORS.moss, 'high')}
 
             {/* Ghost Value Tick (Faint zones indicator for previous selection) */}
-            {isDragging && ghostValue && (
-              <g opacity="0.3">
+            {ghostValue && (
+              <g 
+                style={{ 
+                  opacity: ghostVisible ? 0.3 : 0, 
+                  transition: 'opacity 200ms ease-in-out' 
+                }}
+              >
                 {/* Tick mark at previous position */}
                 {(() => {
                   const angle = TICK_ANGLES[ghostValue];
@@ -384,14 +410,14 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
               stroke={needleColor}
               strokeWidth="2.5"
               strokeLinecap="round"
-              className="origin-center"
+              className="origin-center transition-colors duration-200"
               style={{
                 opacity: needleOpacity,
                 transform: `rotate(${currentAngle}deg)`,
-                // Settle overshoot animation on committed, snap instantly while dragging
+                // Mechanical settle: ~350ms, cubic-bezier(0.25, 1.1, 0.5, 1) provides a clean, restrained 5-8deg overshoot
                 transition: isDragging
                   ? 'none'
-                  : 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  : 'transform 350ms cubic-bezier(0.25, 1.1, 0.5, 1), stroke 200ms ease-out',
               }}
             />
 
@@ -401,7 +427,7 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
               cy="50"
               r="5"
               fill={pivotColor}
-              className="transition-colors duration-300"
+              className="transition-colors duration-200"
               style={{ opacity: isCommitted ? 1 : 0.8 }}
             />
 
@@ -439,21 +465,19 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
       {/* Styled animation styles */}
       <style jsx global>{`
         .pulse-ring {
-          transition: stroke-width 0.2s, opacity 0.2s;
+          transition: opacity 0.2s;
         }
         @media (prefers-reduced-motion: no-preference) {
           .pulse-ring {
-            animation: dial-pulse 2s infinite ease-in-out;
+            animation: dial-pulse 4s infinite ease-in-out;
           }
         }
         @keyframes dial-pulse {
           0%, 100% {
-            stroke-width: 1.5px;
-            opacity: 0.3;
+            opacity: 0.1;
           }
           50% {
-            stroke-width: 3.5px;
-            opacity: 0.75;
+            opacity: 0.35;
           }
         }
         @keyframes fade-in {

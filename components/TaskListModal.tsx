@@ -93,8 +93,14 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
       if (onRefreshTodayPlan) {
         onRefreshTodayPlan();
       }
-    } catch (err) {
-      console.error('Failed to soft-delete task:', err);
+    } catch (err: any) {
+      console.error(
+        'Failed to soft-delete task:',
+        err.message,
+        err.details,
+        err.hint,
+        err.code
+      );
     } finally {
       setDeletingTaskId(null);
     }
@@ -211,18 +217,16 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
                       )}
                     </div>
 
-                    {/* Prominent Visible Delete Button for Completed/Done Tasks */}
-                    {isCompleted && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteTask(task)}
-                        className="px-2.5 py-1 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition-colors"
-                        title={t('deleteTooltip')}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        <span>{t('deleteButton')}</span>
-                      </button>
-                    )}
+                    {/* Prominent Visible Delete Button */}
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteTask(task)}
+                      className="px-2.5 py-1 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition-colors"
+                      title={t('deleteTooltip')}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>{t('deleteButton')}</span>
+                    </button>
                   </div>
 
                   <div className="flex items-center justify-between text-[10px] font-mono text-slate-light pt-1 border-t border-slate-ui/10">

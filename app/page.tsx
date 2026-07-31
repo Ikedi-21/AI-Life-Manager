@@ -407,13 +407,21 @@ export default function Home() {
     setPlanItems((prev) => prev.filter((item) => item.id !== itemId));
 
     if (user) {
-      const { error: taskError } = await supabase
-        .from('tasks')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', taskRefId);
-        
-      if (taskError) {
-        console.error('Failed to soft-delete task:', taskError);
+      if (taskRefId) {
+        const { error: taskError } = await supabase
+          .from('tasks')
+          .update({ deleted_at: new Date().toISOString() })
+          .eq('id', taskRefId);
+          
+        if (taskError) {
+          console.error(
+            'Failed to soft-delete task:',
+            (taskError as any).message,
+            (taskError as any).details,
+            (taskError as any).hint,
+            (taskError as any).code
+          );
+        }
       }
 
       const { error: itemError } = await supabase
@@ -775,7 +783,7 @@ export default function Home() {
 
   return (
     <NextIntlClientProvider locale={language} messages={messages} timeZone={timezone}>
-      <div className="min-h-screen bg-ink text-parchment flex flex-col pb-12">
+      <div className="min-h-screen bg-ink text-parchment flex flex-col lg:flex-row pb-12 lg:pb-0 lg:h-screen lg:overflow-hidden">
         <Navbar
           userEmail={user.email || null}
           currentEnergy={energyLevel}
@@ -788,7 +796,7 @@ export default function Home() {
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
 
-        <main className="flex-1 max-w-md mx-auto w-full px-4 pt-4">
+        <main className="flex-1 max-w-md lg:max-w-6xl mx-auto w-full px-4 pt-4 lg:pt-8 lg:px-8 lg:h-screen lg:overflow-y-auto">
           <PlanItemList
             planDate={planDate}
             planSource={planSource}

@@ -90,7 +90,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onSuccess }) => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-ink">
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm p-6 space-y-5">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm lg:max-w-md p-6 lg:p-8 space-y-5">
         <div className="text-center space-y-3">
           <BrandMark size={56} variant="icon" className="mx-auto" />
           <div>

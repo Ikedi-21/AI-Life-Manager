@@ -119,11 +119,8 @@ export function detectUserLanguage(): string {
  * Additional language strings can be added in future i18n passes.
  */
 export const SUPPORTED_LANGUAGES = [
-  { code: 'en', label: 'English (US/UK)' },
-  { code: 'es', label: 'Spanish (Español)' },
-  { code: 'fr', label: 'French (Français)' },
-  { code: 'de', label: 'German (Deutsch)' },
-  { code: 'zh', label: 'Chinese (中文)' },
-  { code: 'ja', label: 'Japanese (日本語)' },
-  { code: 'ar', label: 'Arabic (العربية)' },
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
+  { code: 'fr', label: 'Français' },
+  { code: 'de', label: 'Deutsch' },
 ];

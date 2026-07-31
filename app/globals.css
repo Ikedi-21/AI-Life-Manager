@@ -88,3 +88,44 @@ body {
   background: var(--selection-bg);
   color: var(--selection-text);
 }
+
+/* ─── Global Scrollbar (Hidden-Until-Interaction) ─── */
+/* Register a custom property so it can be animated in modern Chromium */
+@property --scrollbar-thumb-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+* {
+  /* Default state: fully transparent, with a fade-out timeout (0.3s duration, 0.8s delay) */
+  --scrollbar-thumb-color: transparent;
+  transition: --scrollbar-thumb-color 0.3s ease-out 0.8s, scrollbar-color 0.3s ease-out 0.8s;
+
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-color) transparent;
+}
+
+/* Interaction state: fade in immediately on hover or active scrolling */
+*:hover, *:active, *:focus-within {
+  /* Using color-mix to get the slate token (text-muted) at ~40% opacity */
+  --scrollbar-thumb-color: color-mix(in srgb, var(--text-muted) 40%, transparent);
+  transition: --scrollbar-thumb-color 0.1s ease-in 0s, scrollbar-color 0.1s ease-in 0s;
+}
+
+/* Chrome/Edge/Safari */
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+  background-color: transparent;
+}
+
+*::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb-color);
+  border-radius: 0px; /* Flat-colored, no rounded 3D bar */
+}
