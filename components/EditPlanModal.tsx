@@ -71,14 +71,14 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/85">
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[85vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/85">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md p-4 sm:p-5 space-y-4 max-h-[92dvh] sm:max-h-[85vh] flex flex-col safe-area-bottom">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3 shrink-0">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
             <Pencil className="w-5 h-5 text-brass" strokeWidth={1.75} />
             <span>Edit Draft Plan</span>
           </h2>
-          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment p-1 transition-colors">
+          <button type="button" onClick={onClose} className="min-h-11 min-w-11 text-slate-ui hover:text-parchment p-2 -mr-2 transition-colors">
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
@@ -89,7 +89,7 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-2.5 pr-1">
           {editedItems.map((item, idx) => (
-            <div
+          <div
               key={item.id || idx}
               className="p-3 bg-ink border border-slate-ui/15 rounded-xl space-y-2"
             >
@@ -104,7 +104,7 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => handleMoveUp(idx)}
-                    className="p-1 text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
+                    className="min-h-11 min-w-11 p-2 text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
                     title="Move Up"
                   >
                     <ChevronUp className="w-4 h-4" strokeWidth={2} />
@@ -113,7 +113,7 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
                     type="button"
                     disabled={idx === editedItems.length - 1}
                     onClick={() => handleMoveDown(idx)}
-                    className="p-1 text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
+                    className="min-h-11 min-w-11 p-2 text-slate-ui hover:text-parchment disabled:opacity-30 transition-colors"
                     title="Move Down"
                   >
                     <ChevronDown className="w-4 h-4" strokeWidth={2} />
@@ -146,18 +146,18 @@ export const EditPlanModal: React.FC<EditPlanModalProps> = ({
             </div>
           ))}
 
-          <div className="pt-3 border-t border-slate-ui/15 flex justify-end space-x-2 shrink-0">
+          <div className="pt-3 border-t border-slate-ui/15 flex flex-col-reverse sm:flex-row justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors"
+              className="min-h-11 px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold transition-colors"
+              className="min-h-11 px-5 py-2 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold transition-colors"
             >
               {isSaving ? 'Saving...' : 'Save Changes'}
             </button>

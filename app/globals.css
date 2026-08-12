@@ -81,6 +81,8 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: hidden;
 }
 
 /* ─── Selection highlight ─── */
@@ -128,4 +130,21 @@ body {
 *::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb-color);
   border-radius: 0px; /* Flat-colored, no rounded 3D bar */
+}
+
+.safe-area-x {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-area-bottom-inset {
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

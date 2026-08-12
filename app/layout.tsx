@@ -40,8 +40,7 @@ export const viewport: Viewport = {
   themeColor: '#1B2027',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({
@@ -54,7 +53,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${fraunces.variable} ${ibmPlexMono.variable} dark antialiased`}
     >
-      <body className="bg-ink text-parchment min-h-screen flex flex-col font-sans">
+      <body className="bg-ink text-parchment min-h-dvh flex flex-col font-sans overflow-x-hidden">
         {children}
       </body>
     </html>

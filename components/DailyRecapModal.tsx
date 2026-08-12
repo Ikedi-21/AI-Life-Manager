@@ -30,14 +30,14 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/85">
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm p-6 space-y-5">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/85">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm p-4 sm:p-6 space-y-5 max-h-[92dvh] overflow-y-auto safe-area-bottom">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
             <Moon className="w-5 h-5 text-brass" strokeWidth={1.75} />
             <span>{t('title')}</span>
           </h2>
-          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment p-1 transition-colors">
+          <button type="button" onClick={onClose} className="min-h-11 min-w-11 text-slate-ui hover:text-parchment p-2 -mr-2 transition-colors">
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
@@ -95,11 +95,7 @@ export const DailyRecapModal: React.FC<DailyRecapModalProps> = ({
         )}
 
         <div className="pt-2 border-t border-slate-ui/15 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2.5 bg-brass hover:bg-brass-hover text-ink rounded-lg text-xs font-semibold transition-colors"
-          >
+          <button type="button" onClick={onClose} className="min-h-11 w-full py-2.5 bg-brass hover:bg-brass-hover text-ink rounded-lg text-xs font-semibold transition-colors">
             {t('closeAction')}
           </button>
         </div>

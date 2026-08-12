@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { EnergyDial } from '../../components/EnergyDial';
 
 type Level = 'low' | 'medium' | 'high' | null;
@@ -11,10 +12,7 @@ export default function SandboxPage() {
   const [logEvents, setLogEvents] = useState<string[]>([]);
 
   const addLog = (msg: string) => {
-    setLogEvents((prev) => [
-      `[${new Date().toLocaleTimeString()}] ${msg}`,
-      ...prev.slice(0, 19),
-    ]);
+    setLogEvents((prev) => [`[${new Date().toLocaleTimeString()}] ${msg}`, ...prev.slice(0, 19)]);
   };
 
   const handleCommit = (val: 'low' | 'medium' | 'high') => {
@@ -28,7 +26,7 @@ export default function SandboxPage() {
   };
 
   return (
-    <div className="min-h-screen bg-ink text-parchment p-8 flex flex-col items-center justify-start space-y-8 font-sans">
+    <div className="min-h-dvh bg-ink text-parchment px-4 py-6 sm:p-8 flex flex-col items-center justify-start space-y-6 sm:space-y-8 font-sans safe-area-x safe-area-bottom">
       <div className="max-w-md w-full text-center space-y-2">
         <h1 className="font-display font-bold text-2xl text-brass">Energy Dial Sandbox</h1>
         <p className="text-xs text-slate-light">
@@ -36,38 +34,28 @@ export default function SandboxPage() {
         </p>
       </div>
 
-      {/* Main Container */}
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl p-8 max-w-sm w-full flex flex-col items-center space-y-6">
-        <EnergyDial
-          value={value}
-          ghostValue={ghostValue}
-          onCommit={handleCommit}
-          size={160}
-        />
+      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl p-5 sm:p-8 max-w-sm w-full flex flex-col items-center space-y-5 sm:space-y-6">
+        <EnergyDial value={value} ghostValue={ghostValue} onCommit={handleCommit} size={140} />
 
-        {/* Info panel */}
         <div className="w-full border-t border-slate-ui/15 pt-4 text-xs font-mono space-y-1">
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-slate-ui">Committed State:</span>
             <span className={value ? 'text-brass font-bold' : 'text-slate-light'}>
               {value === null ? 'null (Idle)' : `"${value}"`}
             </span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-slate-ui">Ghost Value:</span>
-            <span className="text-slate-light">
-              {ghostValue === null ? 'null' : `"${ghostValue}"`}
-            </span>
+            <span className="text-slate-light">{ghostValue === null ? 'null' : `"${ghostValue}"`}</span>
           </div>
         </div>
       </div>
 
-      {/* Interactive controls */}
-      <div className="max-w-md w-full grid grid-cols-2 gap-3 text-xs">
+      <div className="max-w-md w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <button
           type="button"
           onClick={handleReset}
-          className="p-2.5 bg-ink-light border border-slate-ui/20 hover:border-slate-ui/40 rounded-xl text-center transition-colors font-semibold"
+          className="min-h-11 p-2.5 bg-ink-light border border-slate-ui/20 hover:border-slate-ui/40 rounded-xl text-center transition-colors font-semibold"
         >
           Reset to Idle (null)
         </button>
@@ -79,18 +67,19 @@ export default function SandboxPage() {
               localStorage.removeItem('alim_energy_dial_onboarded');
               handleReset();
               addLog('Cleared localStorage onboarding flag & reset');
-              // Force page reload or state change to trigger tooltip check
               window.location.reload();
             }
           }}
-          className="p-2.5 bg-ink-light border border-brass-muted hover:border-brass rounded-xl text-center text-brass transition-colors font-semibold"
+          className="min-h-11 p-2.5 bg-ink-light border border-brass-muted hover:border-brass rounded-xl text-center text-brass transition-colors font-semibold"
         >
           Reset Onboarding Tooltip
         </button>
 
-        <div className="col-span-2 bg-ink-light border border-slate-ui/15 rounded-xl p-3.5 space-y-2">
-          <span className="font-mono text-[10px] uppercase text-slate-ui tracking-wider">Set Simulated Ghost Value (Visible during drag only):</span>
-          <div className="grid grid-cols-4 gap-2">
+        <div className="col-span-1 sm:col-span-2 bg-ink-light border border-slate-ui/15 rounded-xl p-3.5 space-y-2">
+          <span className="font-mono text-[10px] uppercase text-slate-ui tracking-wider">
+            Set Simulated Ghost Value (Visible during drag only):
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(['null', 'low', 'medium', 'high'] as const).map((lvl) => (
               <button
                 key={lvl}
@@ -100,7 +89,7 @@ export default function SandboxPage() {
                   setGhostValue(target);
                   addLog(`Set simulated ghost value to: ${target}`);
                 }}
-                className={`py-1 rounded border text-center transition-colors ${
+                className={`min-h-11 py-1 rounded border text-center transition-colors ${
                   ghostValue === (lvl === 'null' ? null : lvl)
                     ? 'bg-brass text-ink border-brass font-bold'
                     : 'bg-ink border-slate-ui/25 hover:border-slate-ui/40 text-slate-light'
@@ -113,7 +102,6 @@ export default function SandboxPage() {
         </div>
       </div>
 
-      {/* Log events */}
       <div className="max-w-md w-full bg-ink-light border border-slate-ui/15 rounded-xl p-4 flex flex-col space-y-2">
         <h3 className="font-mono text-xs text-slate-ui uppercase tracking-wider">Interaction Logs</h3>
         <div className="font-mono text-[11px] text-slate-light h-36 overflow-y-auto space-y-1 pr-2">
@@ -129,12 +117,9 @@ export default function SandboxPage() {
         </div>
       </div>
 
-      <a
-        href="/"
-        className="text-xs font-mono text-brass hover:underline transition-all"
-      >
+      <Link href="/" className="text-xs font-mono text-brass hover:underline transition-all">
         ← Back to App
-      </a>
+      </Link>
     </div>
   );
 }

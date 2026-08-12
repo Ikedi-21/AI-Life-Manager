@@ -48,14 +48,14 @@ export const ReplanDiffModal: React.FC<ReplanDiffModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/85">
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/85">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg p-4 sm:p-5 space-y-4 max-h-[92dvh] sm:max-h-[85vh] flex flex-col safe-area-bottom">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3 shrink-0">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
             <RotateCw className="w-5 h-5 text-brass" strokeWidth={1.75} />
             <span>{t('title')}</span>
           </h2>
-          <button type="button" onClick={onClose} className="text-slate-ui hover:text-parchment p-1 transition-colors">
+          <button type="button" onClick={onClose} className="min-h-11 min-w-11 text-slate-ui hover:text-parchment p-2 -mr-2 transition-colors">
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
@@ -122,18 +122,18 @@ export const ReplanDiffModal: React.FC<ReplanDiffModalProps> = ({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-ui/15 flex items-center justify-between space-x-3 shrink-0">
+        <div className="pt-3 border-t border-slate-ui/15 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:space-x-3 shrink-0">
           <button
             type="button"
             onClick={handleKeepCurrent}
-            className="px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors"
+            className="min-h-11 px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors"
           >
             {t('keepCurrent')}
           </button>
           <button
             type="button"
             onClick={handleApply}
-            className="px-5 py-2 bg-moss hover:bg-moss/90 text-parchment rounded-lg text-xs font-bold transition-colors"
+            className="min-h-11 px-5 py-2 bg-moss hover:bg-moss/90 text-parchment rounded-lg text-xs font-bold transition-colors"
           >
             {t('applyChanges')}
           </button>

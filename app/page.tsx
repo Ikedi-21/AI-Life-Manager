@@ -783,7 +783,7 @@ export default function Home() {
 
   return (
     <NextIntlClientProvider locale={language} messages={messages} timeZone={timezone}>
-      <div className="min-h-screen bg-ink text-parchment flex flex-col lg:flex-row pb-12 lg:pb-0 lg:h-screen lg:overflow-hidden">
+      <div className="min-h-dvh bg-ink text-parchment flex flex-col lg:flex-row pb-20 safe-area-bottom lg:pb-0 lg:h-dvh lg:overflow-hidden">
         <Navbar
           userEmail={user.email || null}
           currentEnergy={energyLevel}
@@ -796,7 +796,7 @@ export default function Home() {
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
 
-        <main className="flex-1 max-w-md lg:max-w-6xl mx-auto w-full px-4 pt-4 lg:pt-8 lg:px-8 lg:h-screen lg:overflow-y-auto">
+        <main className="flex-1 max-w-6xl mx-auto w-full px-4 pt-4 safe-area-x lg:pt-8 lg:px-8 lg:h-dvh lg:overflow-y-auto">
           <PlanItemList
             planDate={planDate}
             planSource={planSource}
@@ -901,7 +901,7 @@ export default function Home() {
 
         {/* Active Reminder Toast Banner */}
         {activeReminder && (
-          <div className="fixed top-4 left-4 right-4 z-50 p-4 bg-ink-light border-2 border-brass rounded-2xl flex items-center justify-between shadow-2xl animate-fade-in">
+          <div className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 z-50 p-4 bg-ink-light border-2 border-brass rounded-2xl flex items-center justify-between shadow-2xl animate-fade-in">
             <div className="flex items-start space-x-3">
               <Bell className="w-5 h-5 text-brass mt-0.5 shrink-0" strokeWidth={2} />
               <div>

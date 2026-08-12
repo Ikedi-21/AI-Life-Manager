@@ -206,8 +206,8 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
     <div className="space-y-4 lg:space-y-6 lg:h-full lg:flex lg:flex-col">
       {/* Header & Progress Card */}
       <div className="bg-ink-light border border-slate-ui/15 rounded-xl p-4 lg:shrink-0">
-        <div className="flex items-start justify-between gap-4 mb-3">
-          <div className="space-y-3 flex-grow">
+        <div className="flex flex-col gap-4 mb-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-3 flex-grow min-w-0">
             <div>
               <h2 className="text-xs font-mono text-slate-light uppercase tracking-wider">{t('title')}</h2>
               <p className="text-lg font-display font-bold text-parchment">{planDate}</p>
@@ -217,7 +217,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
               type="button"
               onClick={onRegenerate}
               disabled={isGenerating}
-              className="px-3 py-1.5 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+              className="min-h-11 px-3 py-2 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-colors"
             >
               {isGenerating ? (
                 <>
@@ -234,12 +234,12 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
           </div>
 
           {/* Interactive Energy Dial */}
-          <div id="today-energy-dial" className="shrink-0 pt-1">
+          <div id="today-energy-dial" className="shrink-0 pt-1 self-center sm:self-auto">
             <EnergyDial
               value={hasLoggedEnergyToday ? currentEnergy : null}
               ghostValue={hasLoggedEnergyToday ? currentEnergy : null}
               onCommit={onCommitEnergy}
-              size={85}
+              size={112}
             />
           </div>
         </div>
@@ -273,12 +273,12 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
               <ClipboardList className="w-4 h-4 text-brass" strokeWidth={1.75} />
               <span className="font-semibold text-brass">{t('draftPending')}</span>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               {onCommitPlan && (
                 <button
                   type="button"
                   onClick={onCommitPlan}
-                  className="flex-1 py-1.5 bg-moss hover:bg-moss/90 text-parchment rounded-lg text-xs font-bold transition-colors flex items-center justify-center space-x-1"
+                  className="min-h-11 flex-1 min-w-24 py-2 bg-moss hover:bg-moss/90 text-parchment rounded-lg text-xs font-bold transition-colors flex items-center justify-center space-x-1"
                 >
                   <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
                   <span>{t('acceptPlan')}</span>
@@ -288,7 +288,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                 <button
                   type="button"
                   onClick={onEditPlan}
-                  className="px-3 py-1.5 bg-ink hover:bg-ink-hover text-parchment border border-slate-ui/20 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1"
+                  className="min-h-11 px-3 py-2 bg-ink hover:bg-ink-hover text-parchment border border-slate-ui/20 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1"
                 >
                   <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>{t('editPlan')}</span>
@@ -298,7 +298,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                 type="button"
                 onClick={onRegenerate}
                 disabled={isGenerating}
-                className="px-3 py-1.5 bg-ink hover:bg-ink-hover text-brass border border-brass/20 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1"
+                className="min-h-11 px-3 py-2 bg-ink hover:bg-ink-hover text-brass border border-brass/20 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1"
               >
                 <RotateCw className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>{t('regenerate')}</span>
@@ -379,7 +379,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
             return (
               <section
                 key={sec}
-                className="bg-ink-light/50 border border-slate-ui/10 rounded-xl p-3 lg:flex lg:flex-col lg:h-full lg:overflow-hidden"
+                className="bg-ink-light/50 border border-slate-ui/10 rounded-xl p-3 lg:flex lg:flex-col lg:h-full lg:overflow-hidden min-w-0"
               >
                 {/* Section Header */}
                 <div className="flex items-center justify-between mb-3 px-1 lg:shrink-0 border-b border-slate-ui/15 pb-2">
@@ -401,7 +401,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                   </div>
 
                   {/* Subtle Monospace Slack Indicator (Flat design) */}
-                  <div className="text-xs font-mono text-slate-light tracking-wide bg-ink px-2.5 py-1 rounded-md border border-slate-ui/15">
+                  <div className="text-xs font-mono text-slate-light tracking-wide bg-ink px-2.5 py-1 rounded-md border border-slate-ui/15 shrink-0">
                     {slackText}
                   </div>
                 </div>
@@ -412,7 +412,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                     {tSec(meta.emptyTextKey)}
                   </div>
                 ) : (
-                  <div className="space-y-2 lg:overflow-y-auto lg:pr-1 lg:-mr-1 lg:flex-1 custom-scrollbar">
+                  <div className="space-y-2 lg:overflow-y-auto lg:pr-1 lg:-mr-1 lg:flex-1 custom-scrollbar min-w-0">
                     {secItems.map((item) => {
                       const isNudge = item.item_type === 'nudge' || item.item_type === 'break';
                       const isDone = item.status === 'completed' || (item.status as string) === 'done';
@@ -469,7 +469,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                             </div>
 
                             {/* Actions & Visible Delete Button */}
-                            <div className="flex items-center space-x-1.5 shrink-0 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-0.5 justify-end">
                               {/* Confirm Task Deletion - Always Visible */}
                               {onDeleteTask && (
                                 <button
@@ -477,7 +477,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                                   onClick={(e) =>
                                     handleDeleteClick(item.id, item.ref_id || '', item.title, e)
                                   }
-                                  className="px-2 py-1 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-colors"
+                                  className="min-h-11 px-2 py-2 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-colors"
                                   title={t('deleteCompletedTooltip')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -491,7 +491,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                                   e.stopPropagation();
                                   onUpdateStatus(item.id, isDone ? 'pending' : 'completed');
                                 }}
-                                className={`p-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                                className={`min-h-11 min-w-11 p-2 rounded-lg border text-xs font-medium transition-colors ${
                                   isDone
                                     ? 'bg-moss text-parchment border-moss'
                                     : 'bg-ink hover:bg-ink-hover text-slate-light border-slate-ui/20'
@@ -507,7 +507,7 @@ export const PlanItemList: React.FC<PlanItemListProps> = ({
                                   e.stopPropagation();
                                   onUpdateStatus(item.id, isSkipped ? 'pending' : 'skipped');
                                 }}
-                                className={`p-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                                className={`min-h-11 min-w-11 p-2 rounded-lg border text-xs font-medium transition-colors ${
                                   isSkipped
                                     ? 'bg-slate-ui text-parchment border-slate-ui'
                                     : 'bg-ink hover:bg-ink-hover text-slate-ui border-slate-ui/20'

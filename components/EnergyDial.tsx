@@ -289,7 +289,7 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
       {/* Onboarding Tooltip Wrapper */}
       <div className="relative flex justify-center">
         {showTooltip && (
-          <div className="absolute bottom-[115%] z-50 w-52 p-3 bg-ink-light border border-brass rounded-xl text-left shadow-xl animate-fade-in text-xs space-y-2">
+          <div className="absolute bottom-[115%] z-50 w-56 sm:w-52 p-3 bg-ink-light border border-brass rounded-xl text-left shadow-xl animate-fade-in text-xs space-y-2">
             <div className="flex justify-between items-start">
               <span className="font-semibold text-brass">Energy Check-in</span>
               <button
@@ -316,17 +316,17 @@ export const EnergyDial: React.FC<EnergyDialProps> = ({
         )}
 
         {/* Focus & SVG Container */}
-        <div
-          tabIndex={0}
-          role="slider"
-          aria-valuemin={1}
-          aria-valuemax={3}
-          aria-valuenow={valNow}
-          aria-valuetext={valText}
-          aria-label="Energy Check-in Dial"
-          onKeyDown={handleKeyDown}
-          className="outline-none focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-ink rounded-full transition-shadow cursor-pointer relative"
-        >
+          <div
+            tabIndex={0}
+            role="slider"
+            aria-valuemin={1}
+            aria-valuemax={3}
+            aria-valuenow={valNow}
+            aria-valuetext={valText}
+            aria-label="Energy Check-in Dial"
+            onKeyDown={handleKeyDown}
+            className="outline-none focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 focus-visible:ring-offset-ink rounded-full transition-shadow cursor-pointer relative touch-none"
+          >
           <svg
             ref={svgRef}
             width={size}

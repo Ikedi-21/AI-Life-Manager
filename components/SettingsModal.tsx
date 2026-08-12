@@ -116,8 +116,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const labelClasses = 'block text-xs font-semibold text-slate-light mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/85">
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-sm p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/85">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm p-4 sm:p-5 space-y-4 max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto safe-area-bottom">
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3">
           <h2 className="text-base font-display font-bold text-parchment flex items-center space-x-2">
             <Settings className="w-5 h-5 text-brass" strokeWidth={1.75} />
@@ -126,14 +126,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-ui hover:text-parchment p-1 transition-colors"
+            className="min-h-11 min-w-11 text-slate-ui hover:text-parchment p-2 -mr-2 transition-colors"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClasses}>{t('wakeTime')}</label>
               <input
@@ -250,17 +250,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           <div className="flex items-center justify-end space-x-2 pt-3 border-t border-slate-ui/15">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors"
-            >
+            <button type="button" onClick={onClose} className="min-h-11 px-4 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15 transition-colors">
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold transition-colors"
+              className="min-h-11 px-5 py-2 bg-brass hover:bg-brass-hover disabled:opacity-50 text-ink rounded-lg text-xs font-semibold transition-colors"
             >
               {isSaving ? t('saving') : t('saveSettings')}
             </button>

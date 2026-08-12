@@ -124,8 +124,8 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/85">
-      <div className="bg-ink-light border border-slate-ui/15 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[85vh] flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/85">
+      <div className="bg-ink-light border border-slate-ui/15 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md p-4 sm:p-5 space-y-4 max-h-[92dvh] sm:max-h-[85vh] flex flex-col shadow-2xl safe-area-bottom">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-ui/15 pb-3 shrink-0">
           <div className="flex items-center space-x-2">
@@ -134,23 +134,19 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
               {t('title')}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-ui hover:text-parchment p-1 transition-colors"
-          >
+          <button type="button" onClick={onClose} className="min-h-11 min-w-11 text-slate-ui hover:text-parchment p-2 -mr-2 transition-colors">
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center space-x-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {(['all', 'pending', 'completed'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
-              className={`px-3 py-1 text-xs font-mono rounded-lg capitalize border transition-colors ${
+              className={`min-h-11 px-3 py-2 text-xs font-mono rounded-lg capitalize border transition-colors ${
                 filter === tab
                   ? 'bg-brass text-ink font-semibold border-brass'
                   : 'bg-ink hover:bg-ink-hover text-slate-light border-slate-ui/20'
@@ -221,7 +217,7 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteTask(task)}
-                      className="px-2.5 py-1 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition-colors"
+                    className="min-h-11 px-2.5 py-2 bg-sienna/15 hover:bg-sienna/30 text-sienna border border-sienna/30 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition-colors"
                       title={t('deleteTooltip')}
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -255,8 +251,8 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
 
       {/* Confirmation Modal */}
       {confirmDeleteTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/90">
-          <div className="bg-ink-light border border-sienna/30 rounded-2xl w-full max-w-xs p-5 space-y-3 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/90">
+          <div className="bg-ink-light border border-sienna/30 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xs p-4 sm:p-5 space-y-3 shadow-2xl safe-area-bottom">
             <div className="flex items-center space-x-2 text-sienna">
               <Trash2 className="w-5 h-5" strokeWidth={1.75} />
               <h3 className="text-sm font-display font-bold text-parchment">
@@ -274,17 +270,17 @@ export const TaskListModal: React.FC<TaskListModalProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDeleteTask(null)}
-                className="px-3 py-1.5 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15"
-              >
-                {t('cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDeleteTask(confirmDeleteTask)}
-                className="px-3.5 py-1.5 bg-sienna hover:bg-sienna/90 text-parchment rounded-lg text-xs font-semibold transition-colors"
-              >
-                {t('deleteTask')}
-              </button>
+              className="min-h-11 px-3 py-2 bg-ink hover:bg-ink-hover text-slate-light rounded-lg text-xs font-semibold border border-slate-ui/15"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDeleteTask(confirmDeleteTask)}
+              className="min-h-11 px-3.5 py-2 bg-sienna hover:bg-sienna/90 text-parchment rounded-lg text-xs font-semibold transition-colors"
+            >
+              {t('deleteTask')}
+            </button>
             </div>
           </div>
         </div>
